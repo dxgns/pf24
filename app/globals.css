@@ -181,3 +181,56 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   letter-spacing: -0.35px !important;
   white-space: nowrap;
 }
+
+/* PF24 flight progress strips */
+.flight-strip {
+  overflow-x: auto;
+  border: 1px solid #a99c80;
+  background: #f2ecd9;
+  color: #18212a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+}
+.flight-strip-vfr { background: #e5eed8; }
+.flight-strip-emergency { background: #f5dddd; border-color: #be5555; }
+.strip-cell {
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  border-right: 1px solid #c7b994;
+  padding: 6px 9px;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+}
+.strip-label, .strip-notes-label {
+  color: #665d4c;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.strip-primary { font-size: 16px; letter-spacing: .03em; }
+.strip-route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-secondary { color: #5f5a4f; font-size: 10px; }
+.strip-input, .strip-transfer {
+  min-width: 0;
+  border: 1px solid #a99c80;
+  border-radius: 2px;
+  background: #fffdf6;
+  padding: 3px 5px;
+  color: #18212a;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+}
+.strip-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #9d927c;
+  border-radius: 2px;
+  padding: 4px 7px;
+  color: #26313a;
+  font-size: 11px;
+  font-weight: 600;
+}
+.strip-action:hover { background: #e5ddc9; }
