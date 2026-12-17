@@ -326,20 +326,20 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                 </div>
                 <div className="tm-flight-grid">
                   <div className="tm-column tm-destination">
-                    <div className="tm-cell">{editField("departure_icao")}</div>
+                    <div className="tm-cell">{plan.departure_icao}</div>
                     <div className="tm-cell">{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
-                    <div className="tm-cell tm-last-cell">{editField("transponder")}</div>
+                    <div className="tm-cell tm-last-cell">{plan.transponder}</div>
                   </div>
                   <div className="tm-column tm-aircraft">
                     <div className="tm-cell"><span className="tm-flight-level-prefix">FL</span>{editField("flight_level")}</div>
-                    <div className="tm-cell">{editField("aircraft_type")}</div>
+                    <div className="tm-cell">{plan.aircraft_type}</div>
                     <div className="tm-cell tm-last-cell">{editField("alternate")}</div>
                   </div>
                   <div className="tm-column tm-callsign">
-                    <div className="tm-cell">{editField("callsign")}</div>
+                    <div className="tm-cell">{plan.callsign}</div>
                     <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
                     <div className="tm-cell tm-sector-handoff">
-                      <span>{draft.sector_status.toUpperCase()}</span>
+                      {editSelect("sector_status", ["STUP","PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"])}
                       <select aria-label={`Posición de control ${plan.callsign}`} className="tm-position-select" value={plan.control_position_code || ""} onChange={(event) => { if (event.target.value) handoff(plan, event.target.value); }}>
                         <option value="">—</option>
                         {ATC_POSITION_OPTIONS.map(([position]) => <option key={position} value={position}>{position}</option>)}
@@ -347,15 +347,15 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     </div>
                   </div>
                   <div className="tm-column tm-arrival">
-                    <div className="tm-cell">{editField("arrival_icao")}</div>
-                    <div className="tm-cell">{editField("squawk")}</div>
-                    <div className="tm-cell tm-last-cell">{editField("assigned_runway")}</div>
+                    <div className="tm-cell">{plan.arrival_icao}</div>
+                    <div className="tm-cell">{plan.squawk || ""}</div>
+                    <div className="tm-cell tm-last-cell">{plan.assigned_runway || ""}</div>
                   </div>
                   <div className="tm-route-column">
-                    <div className="tm-route">{editField("route")}</div>
+                    <div className="tm-route">{plan.route}</div>
                     <div className="tm-route tm-route-empty"/>
                     <div className="tm-route tm-route-empty"/>
-                    <div className="tm-remarks">{editField("remarks")}</div>
+                    <div className="tm-remarks">{getVisibleFlightPlanNotes(plan.notes)}</div>
                   </div>
                 </div>
                 <div className="tm-message-row">
