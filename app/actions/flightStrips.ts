@@ -126,7 +126,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (requested.includes("flight_level")) {
     const value = patch.flight_level.trim().toUpperCase().replace(/^FL/i, "");
     if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "Ingresa un nivel de vuelo válido." };
-    values.flight_level = value;
+    values.flight_level = value ? value.padStart(3, "0") : "";
   }
   if (requested.includes("alternate")) {
     const value = (patch.alternate ?? "").trim().toUpperCase();
@@ -152,7 +152,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (requested.includes("cleared_level")) {
     const value = patch.cleared_level.trim().toUpperCase().replace(/^FL/i, "");
     if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "ALT debe ser un nivel de vuelo válido." };
-    values.cleared_level = value || null;
+    values.cleared_level = value ? value.padStart(3, "0") : null;
   }
   if (requested.includes("assigned_speed")) {
     const value = (patch.assigned_speed ?? "").trim();
