@@ -60,7 +60,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
   const rules = patch.flight_rules.trim().toUpperCase();
   const departure = patch.departure_icao.trim().toUpperCase();
   const arrival = patch.arrival_icao.trim().toUpperCase();
-  const route = patch.route.trim().toUpperCase().replace(/\\s+/g, " ");
+  const route = patch.route.trim().toUpperCase().replace(/\s+/g, " ");
   const level = patch.flight_level.trim().toUpperCase();
   const transponder = patch.transponder.trim();
   const sectorStatus = patch.sector_status.trim().toUpperCase();
@@ -70,7 +70,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
   if (!FLIGHT_RULES.includes(rules)) return { ok: false, error: "Reglas de vuelo inválidas." };
   if (!/^[A-Z0-9]{4}$/.test(departure) || !/^[A-Z0-9]{4}$/.test(arrival) || departure === arrival) return { ok: false, error: "Revisa los aeropuertos de salida y llegada." };
   if (route.length < 2 || route.length > 500) return { ok: false, error: "La ruta debe tener entre 2 y 500 caracteres." };
-  if (!/^\\d{1,3}$/.test(level.replace(/^FL/i, ""))) return { ok: false, error: "El nivel debe usar un nivel de vuelo válido." };
+  if (!/^\d{1,3}$/.test(level.replace(/^FL/i, ""))) return { ok: false, error: "El nivel debe usar un nivel de vuelo válido." };
   if (!/^[0-7]{4}$/.test(transponder)) return { ok: false, error: "El transponder debe tener cuatro dígitos entre 0 y 7." };
   if (sectorStatus && !SECTOR_STATUSES.includes(sectorStatus)) return { ok: false, error: "Estado operativo inválido." };
 
