@@ -185,8 +185,10 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 /* PF24 flight strips: fixed Aurora Traffic Manager card geometry */
 .flight-strip.tm-strip {
   box-sizing: border-box;
-  width: 100%;
+  width: 872px;
   min-width: 872px;
+  max-width: 872px;
+  flex: 0 0 872px;
   overflow: hidden;
   border: 0;
   border-radius: 0;
