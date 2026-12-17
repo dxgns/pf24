@@ -366,3 +366,17 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-sector-handoff select { width: calc(100% + 4px); margin-left: -2px; height: 18px; font-size: 11px !important; }
 .tm-actions .tm-ssr-input { flex: 0 0 46px; width: 46px; min-width: 46px; background: #444; border-left: 1px solid #777; }
 .tm-arrival { grid-template-rows: 19px 19px 16px 16px !important; }
+
+
+/* D3 presents controller-assigned altitude and speed on separate lines. */
+.tm-cell.tm-d3-readout {
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  line-height: 11px;
+}
+.tm-d3-readout span {
+  display: block;
+  min-height: 10px;
+}
