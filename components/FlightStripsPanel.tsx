@@ -332,9 +332,9 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-last-cell"/>
                   </div>
                   <div className="tm-column tm-aircraft">
+                    <div className="tm-cell"><span className="tm-flight-level-prefix">FL</span>{editField("flight_level")}</div>
                     <div className="tm-cell">{editField("aircraft_type")}</div>
-                    <div className="tm-cell">{editField("flight_level")}</div>
-                    <div className="tm-cell">{editField("cruise_speed")}</div>
+                    <div className="tm-cell"/>
                     <div className="tm-cell tm-last-cell">{editField("alternate")}</div>
                   </div>
                   <div className="tm-column tm-callsign">
