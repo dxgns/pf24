@@ -98,8 +98,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
       .channel("flight-strips-live-v1")
       .on("postgres_changes", { event: "*", schema: "public", table: "flight_plans" }, scheduleRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "atc_sessions" }, scheduleRefresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "flight_strip_transfers" }, scheduleRefresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "flight_strip_notifications" }, scheduleRefresh)
       .subscribe((status) => {
         if (!alive) return;
         const isConnected = status === "SUBSCRIBED";
