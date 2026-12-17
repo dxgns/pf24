@@ -349,7 +349,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-column tm-arrival">
                     <div className="tm-cell">{plan.arrival_icao}</div>
                     <div className="tm-cell">{plan.squawk || ""}</div>
-                    <div className="tm-cell tm-last-cell tm-d3-readout"><span>{draft.cleared_level ? `FL${draft.cleared_level.replace(/^FL/i, "")}` : ""}</span><span>{draft.assigned_speed ? `SPD ${draft.assigned_speed}` : ""}</span></div>
+                    <div className="tm-cell tm-last-cell tm-d3-readout"><span>{draft.cleared_level ? `FL${draft.cleared_level.replace(/^FL/i, "").padStart(3, "0")}` : ""}</span><span>{draft.assigned_speed ? `SPD ${draft.assigned_speed}` : ""}</span></div>
                   </div>
                   <div className="tm-route-column">
                     <div className="tm-route">{plan.route}</div>
