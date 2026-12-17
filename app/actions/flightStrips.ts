@@ -3,11 +3,13 @@
 import { auth } from "@/auth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { setVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
+import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { revalidatePath } from "next/cache";
 
 const ACTIVE_STATUSES = ["PENDING", "APPROVED", "ACTIVE"];
 const FLIGHT_RULES = ["IFR", "VFR", "YFR", "ZFR"];
 const SECTOR_STATUSES = ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"];
+const ATC_POSITION_CODES = new Set([...Object.keys(ATC_FREQUENCIES), "PF24_CTR"].map((position) => position.toUpperCase()));
 
 type StripPatch = {
   callsign: string;
@@ -51,6 +53,43 @@ export async function loadFlightStripData() {
   );
   const { data: transfers } = await db.from("flight_strip_transfers").select("*").order("transferred_at", { ascending: false }).limit(250);
   return { plans: plansResult.data ?? [], positions: sessions, notifications, transfers: transfers ?? [], controllerName };
+}
+
+export async function connectFlightStripPosition(rawPosition: string) {
+  const { controllerName } = await requireAtc();
+  const position = rawPosition.trim().toUpperCase();
+  if (!ATC_POSITION_CODES.has(position)) return { ok: false, error: "Selecciona una posición ATC disponible en PF24." };
+
+  const db = getSupabaseAdmin();
+  const { data: sessionId, error } = await db.rpc("connect_flight_strip_position", {
+    p_controller_name: controllerName,
+    p_position_code: position,
+    p_started_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false, error: "No se pudo conectar a la posición. Inténtalo de nuevo." };
+  if (!sessionId) return { ok: false, error: "Esa posición ya está ocupada por otro controlador." };
+
+  const { data: session, error: sessionError } = await db
+    .from("atc_sessions")
+    .select("id,position,controller_name,started_at,is_active")
+    .eq("id", sessionId)
+    .single();
+  if (sessionError || !session) return { ok: false, error: "La conexión se creó, pero no se pudo actualizar el panel." };
+
+  revalidatePath("/flight-strips");
+  return { ok: true, session };
+}
+
+export async function disconnectFlightStripPosition() {
+  const { controllerName } = await requireAtc();
+  const { error } = await getSupabaseAdmin()
+    .from("atc_sessions")
+    .update({ is_active: false, ended_at: new Date().toISOString() })
+    .eq("controller_name", controllerName)
+    .eq("is_active", true);
+  if (error) return { ok: false, error: "No se pudo desconectar la posición." };
+  revalidatePath("/flight-strips");
+  return { ok: true };
 }
 
 export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
@@ -111,7 +150,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
 export async function transferFlightStrip(id: string, toPosition: string) {
   const { controllerName } = await requireAtc();
   const target = toPosition.trim().toUpperCase();
-  if (!/^[A-Z0-9]{4}_(DEL|GND|TWR|APP|DEP|CTR)$/.test(target)) return { ok: false, error: "Selecciona una posición ATC válida." };
+  if (!ATC_POSITION_CODES.has(target)) return { ok: false, error: "Selecciona una posición ATC válida." };
   const { data, error } = await getSupabaseAdmin().rpc("transfer_flight_strip", {
     p_flight_plan_id: id,
     p_to_position_code: target,
