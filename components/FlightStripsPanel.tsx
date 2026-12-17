@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { AlertTriangle, Bell, Check, Pencil, Plane, Save, X } from "lucide-react";
 import { loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
 
@@ -127,11 +126,11 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 
       {notifications.length > 0 && <section aria-live="polite" className="mb-5 space-y-2">
         {notifications.map((notice) => <div key={notice.id} className="flex items-start justify-between gap-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4">
-          <div className="flex items-start gap-3"><Bell size={17} className="mt-0.5 shrink-0 text-amber-300"/><div>
+          <div className="flex items-start gap-3"><span aria-hidden="true" className="mt-0.5 shrink-0 text-amber-300">●</span><div>
             <p className="font-semibold text-amber-100">{notice.event_type === "ground_position_opened" ? `${notice.payload.ground_controller ?? "GND"} inició sesión en ${notice.payload.ground_position ?? "GND"}` : `Nuevo relevo para ${notice.target_position ?? "posición ATC"}`}</p>
             <p className="mt-1 text-xs text-amber-100/70">{notice.event_type === "sector_handoff_available" ? `Posición receptora ${notice.payload.target_position ?? ""}: revisa los strips y coordina el relevo con ${notice.payload.source_position ?? "la posición vecina"}.` : `Vuelo ${notice.payload.callsign ?? ""} · ${notice.payload.from_position ?? "—"} → ${notice.payload.to_position ?? ""} · ${notice.payload.transferred_by ?? ""}`}</p>
           </div></div>
-          <button type="button" onClick={() => dismissNotice(notice)} aria-label="Marcar aviso como visto" className="rounded-lg p-1 text-amber-100 hover:bg-white/10"><Check size={16}/></button>
+          <button type="button" onClick={() => dismissNotice(notice)} aria-label="Marcar aviso como visto" className="rounded-lg p-1 text-amber-100 hover:bg-white/10"><span aria-hidden="true">✓</span></button>
         </div>)}
       </section>}
 
@@ -152,7 +151,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
           </div>
         </div>
         {message && <p role="status" className="border-b border-white/10 px-4 py-2 text-sm text-sky-200">{message}</p>}
-        {filtered.length === 0 ? <div className="px-6 py-16 text-center"><Plane size={26} className="mx-auto text-slate-500"/><p className="mt-3 font-semibold text-white">No hay planes activos</p><p className="mt-1 text-sm text-slate-400">Los nuevos planes aparecerán aquí automáticamente.</p></div> :
+        {filtered.length === 0 ? <div className="px-6 py-16 text-center"><span aria-hidden="true" className="mx-auto text-2xl text-slate-500">✈</span><p className="mt-3 font-semibold text-white">No hay planes activos</p><p className="mt-1 text-sm text-slate-400">Los nuevos planes aparecerán aquí automáticamente.</p></div> :
           <div className="space-y-3 overflow-x-auto p-3">
             {filtered.map((plan) => {
               const editing = editId === plan.id;
@@ -172,9 +171,9 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                 </div>
                 <div className="flex min-w-[1160px] items-center gap-2 border-t border-[#c7b994] px-2 py-1.5">
                   <span className="strip-notes-label">RMK</span>{editing ? editField("remarks", "min-w-[180px] flex-1") : <span className="min-w-[180px] flex-1 truncate text-xs">{getVisibleFlightPlanNotes(plan.notes) || plan.strip_notes || "—"}</span>}
-                  {editing && <>{editField("strip_notes", "min-w-[120px] max-w-[220px]")}{editField("squawk", "w-[76px]")}<button type="button" disabled={pending} onClick={() => save(plan)} className="strip-action"><Save size={13}/> Guardar</button><button type="button" disabled={pending} onClick={cancel} className="strip-action"><X size={13}/> Cancelar</button></>}
-                  {!editing && <>{plan.status !== "PENDING" && <select aria-label={`Transferir ${plan.callsign}`} defaultValue="" onChange={(event) => event.target.value && handoff(plan, event.target.value)} className="strip-transfer"><option value="">Transferir a…</option>{Array.from(new Set(positions.map((item) => item.position.toUpperCase()))).filter((position) => position !== plan.control_position_code).sort().map((position) => <option key={position} value={position}>{position}</option>)}</select>}<button type="button" onClick={() => edit(plan)} className="strip-action"><Pencil size={13}/> Editar plan</button></>}
-                  {emergency && <span className="ml-auto flex items-center gap-1 font-mono text-xs font-bold text-red-800"><AlertTriangle size={14}/>{plan.transponder} EMERGENCY</span>}
+                  {editing && <>{editField("strip_notes", "min-w-[120px] max-w-[220px]")}{editField("squawk", "w-[76px]")}<button type="button" disabled={pending} onClick={() => save(plan)} className="strip-action"><span aria-hidden="true">▣</span> Guardar</button><button type="button" disabled={pending} onClick={cancel} className="strip-action"><span aria-hidden="true">×</span> Cancelar</button></>}
+                  {!editing && <>{plan.status !== "PENDING" && <select aria-label={`Transferir ${plan.callsign}`} defaultValue="" onChange={(event) => event.target.value && handoff(plan, event.target.value)} className="strip-transfer"><option value="">Transferir a…</option>{Array.from(new Set(positions.map((item) => item.position.toUpperCase()))).filter((position) => position !== plan.control_position_code).sort().map((position) => <option key={position} value={position}>{position}</option>)}</select>}<button type="button" onClick={() => edit(plan)} className="strip-action"><span aria-hidden="true">✎</span> Editar plan</button></>}
+                  {emergency && <span className="ml-auto flex items-center gap-1 font-mono text-xs font-bold text-red-800"><span aria-hidden="true">⚠</span>{plan.transponder} EMERGENCY</span>}
                 </div>
                 {recentTransfers.length > 0 && <div className="flex min-w-[1160px] flex-wrap gap-x-4 border-t border-[#c7b994] bg-[#e9e2d0] px-3 py-1.5 text-[10px] text-[#514b40]">{recentTransfers.map((item, index) => <span key={`${item.flight_plan_id}-${item.transferred_at}-${index}`} className="font-mono">{item.from_position_code || "—"} → {item.to_position_code} · {new Date(item.transferred_at).toLocaleTimeString("es-CL", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })}Z · {item.transferred_by}{item.received_by ? ` → ${item.received_by}` : ""}</span>)}</div>}
               </article>;
