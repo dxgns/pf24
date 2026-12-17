@@ -42,7 +42,7 @@ const statusLabel: Record<string, string> = {
   STUP: "STAND / START", PUSH: "PUSHBACK", TAXI_DEP: "TAXI DEP", DEP: "DEPARTURE",
   APP: "APPROACH", ARR: "ARRIVAL", TAXI_IN: "TAXI IN", PARKED: "PARKED",
 };
-const ATC_POSITION_OPTIONS = Object.entries(ATC_FREQUENCIES).sort(([left], [right]) => left.localeCompare(right));
+const ATC_POSITION_OPTIONS = Object.entries({ ...ATC_FREQUENCIES, PF24_CTR: "---.---" }).sort(([left], [right]) => left.localeCompare(right));
 
 const makeDraft = (plan: Plan): EditValues => ({
   callsign: plan.callsign ?? "", aircraft_type: plan.aircraft_type ?? "", flight_rules: plan.flight_rules ?? "IFR",
