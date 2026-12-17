@@ -316,7 +316,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               return <article key={plan.id} className="flight-strip">
-                <div className="flex min-w-[852px] items-center border-b border-[#a99c80] bg-[#e9e2d0] px-1.5 py-[2px] font-mono text-[8px] font-bold tracking-wide text-[#514b40]">
+                <div className="flex min-w-[852px] items-center border-b border-[#777b7e] bg-[#696d70] px-1.5 py-[2px] font-mono text-[8px] font-bold tracking-wide text-[#f2f3f4]">
                   <span>TRAFFIC MANAGER</span>
                 </div>
                 <div className="grid min-w-[852px] grid-cols-[84px_64px_92px_96px_minmax(516px,1fr)] items-stretch">
@@ -348,7 +348,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     </div>
                   </div>
                 </div>
-                <div className="flex min-w-[852px] items-center gap-1 border-t border-[#c7b994] px-1 py-[3px] font-mono">
+                <div className="flex min-w-[852px] items-center gap-1 border-t border-[#777b7e] px-1 py-[3px] font-mono">
                   <span className="strip-label">TEXTO LIBRE</span>{editField("strip_notes", "h-[19px] w-[100px]")}
                   <button type="button" className="strip-action h-[19px] px-1.5">SEND</button>
                   <span className="strip-label">PROCEDIMIENTO</span><select aria-label="Procedimiento" defaultValue="WP" className="strip-input h-[19px] w-[42px]"><option>WP</option></select>
