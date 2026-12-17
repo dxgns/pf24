@@ -293,22 +293,18 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               const emergency = ["7500", "7600", "7700"].includes(plan.transponder);
               return <article key={plan.id} className={`flight-strip ${emergency ? "flight-strip-emergency" : plan.flight_rules === "VFR" ? "flight-strip-vfr" : ""}`}>
-                <div className="grid min-w-[1160px] grid-cols-[112px_95px_70px_95px_96px_minmax(380px,1fr)_90px_95px_125px] items-stretch">
+                <div className="grid min-w-[1160px] grid-cols-[112px_110px_112px_minmax(360px,1fr)_90px_96px_130px] items-stretch">
                   <div className="strip-cell"><span className="strip-label">CALLSIGN</span>{editField("callsign", "strip-primary")}<span className="strip-secondary">LECTURA CALLSIGN</span><span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
-                  <div className="strip-cell"><span className="strip-label">AERONAVE</span>{editField("aircraft_type")}</div>
-                  <div className="strip-cell"><span className="strip-label">REGLAS</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
-                  <div className="strip-cell"><span className="strip-label">DESTINO</span>{editField("arrival_icao")}</div>
-                  <div className="strip-cell"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}{editField("assigned_runway")}</div>
-                  <div className="strip-cell"><span className="strip-label">RUTA / RUTA AUTORIZADA</span>{editField("route", "w-full")}{editField("cleared_route", "w-full")}</div>
-                  <div className="strip-cell"><span className="strip-label">NIVEL</span>{editField("flight_level")}<span className="strip-secondary">ASIGNADO</span></div>
-                  <div className="strip-cell"><span className="strip-label">TRANSPONDER</span>{editField("transponder")}<span className="strip-secondary">ACTUAL</span></div>
-                  <div className="strip-cell"><span className="strip-label">ESTADO DE VUELO</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}<span className="strip-secondary">{plan.control_position_code || "SIN CONTROL"}</span></div>
+                  <div className="strip-cell"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}<span className="strip-label">REGLAS</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
+                  <div className="strip-cell"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}<span className="strip-secondary">PISTA</span>{editField("assigned_runway")}</div>
+                  <div className="strip-cell"><span className="strip-label">ROUTE / DESTINATION</span>{editField("route", "w-full")}<div className="flex items-center gap-1"><span className="strip-secondary">DEST</span>{editField("arrival_icao", "w-[74px]")}<span className="strip-secondary">CLR</span>{editField("cleared_route", "min-w-0 flex-1")}</div></div>
+                  <div className="strip-cell"><span className="strip-label">LEVEL</span>{editField("flight_level")}<span className="strip-secondary">CLR</span>{editField("cleared_level")}</div>
+                  <div className="strip-cell"><span className="strip-label">SQUAWK</span>{editField("squawk")}<span className="strip-secondary">ACTUAL</span>{editField("transponder")}</div>
+                  <div className="strip-cell"><span className="strip-label">SECTOR / CONTROL</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}<span className="strip-secondary">{plan.control_position_code || "UNASSIGNED"}</span></div>
                 </div>
                 <div className="flex min-w-[1160px] items-center gap-2 border-t border-[#c7b994] px-2 py-1.5">
                   <span className="strip-notes-label">RMK</span>{editField("remarks", "h-8 min-w-[180px] flex-1")}
-                  <span className="strip-label whitespace-nowrap">META / CLR NIVEL</span>{editField("cleared_level", "h-8 w-[260px]")}
-                  <span className="strip-label">SQK</span>{editField("squawk", "h-8 w-[60px]")}
-                  <span className="strip-label">TEXTO<br/>LIBRE</span>{editField("strip_notes", "h-8 w-[60px]")}
+                  <span className="strip-notes-label whitespace-nowrap">FREE TEXT</span>{editField("strip_notes", "h-8 w-[180px]")}
                   {job?.error ? <span role="alert" className="text-xs text-red-800">{job.error} <button type="button" className="strip-action" onClick={() => {
                     const failed = jobs.current.get(plan.id);
                     if (failed) void flush(plan.id, failed);
