@@ -323,12 +323,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               return <article key={plan.id} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
                 <div className="tm-titlebar">
                   <span>TRAFFIC MANAGER</span>
-                  <div className="tm-title-meter" aria-hidden="true"><span/></div>
-                  <div className="tm-window-buttons">
-                    <button type="button" aria-label="Minimizar strip">↕</button>
-                    <button type="button" aria-label="Restaurar strip">◩</button>
-                    <button type="button" aria-label="Cerrar strip">×</button>
-                  </div>
                 </div>
                 <div className="tm-flight-grid">
                   <div className="tm-column tm-destination">
@@ -386,8 +380,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <button type="button" aria-label="Leer transponder" className="tm-squawk-button">SQK</button>
                   <span className="tm-squawk-value">{draft.squawk}</span>
                   <button type="button" aria-label="Asignar transponder automáticamente" className="tm-req-ssr">REQ SSR</button>
-                  <button type="button" aria-label="PM" className="tm-pm">PM</button>
-                  <button type="button" aria-label="STRIPS" className="tm-strips">STRIPS</button>
                   {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">Guardando…</span>}
                 </div>
               </article>;
