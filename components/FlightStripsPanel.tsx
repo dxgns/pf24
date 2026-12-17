@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { supabase } from "@/lib/supabase";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
@@ -38,10 +38,6 @@ type EditValues = {
   cleared_route: string; cleared_level: string; squawk: string; strip_notes: string; sector_status: string;
 };
 
-const statusLabel: Record<string, string> = {
-  STUP: "STAND / START", PUSH: "PUSHBACK", TAXI_DEP: "TAXI DEP", DEP: "DEPARTURE",
-  APP: "APPROACH", ARR: "ARRIVAL", TAXI_IN: "TAXI IN", PARKED: "PARKED",
-};
 const ATC_POSITION_OPTIONS = Object.entries({ ...ATC_FREQUENCIES, PF24_CTR: "---.---" }).sort(([left], [right]) => left.localeCompare(right));
 
 const makeDraft = (plan: Plan): EditValues => ({
@@ -60,8 +56,21 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const [transfers, setTransfers] = useState(initialData.transfers);
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
-  const [editId, setEditId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<EditValues | null>(null);
+  type Job = {
+    changes: Partial<EditValues>;
+    base: Plan;
+    busy?: boolean;
+    timer?: number;
+    error?: string;
+  };
+  const jobs = useRef(new Map<string, Job>());
+  const revision = useRef(0);
+  const [edits, setEdits] = useState<Record<string, Job>>({});
+  const publish = (id: string, job: Job) => {
+    const snapshot = { ...job };
+    setEdits(current => ({ ...current, [id]: snapshot }));
+  };
+
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPosition, setSelectedPosition] = useState("");
@@ -75,9 +84,11 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
       if (!alive || document.hidden || refreshInProgress) return;
       refreshInProgress = true;
       try {
+        const version = revision.current;
         const next = await loadFlightStripData();
         if (!alive) return;
-        setPlans(next.plans as Plan[]);
+        if (version === revision.current) setPlans(next.plans as Plan[]);
+        else scheduleRefresh();
         setPositions(next.positions as Position[]);
         setNotifications(next.notifications as Notice[]);
         setTransfers(next.transfers as Transfer[]);
@@ -129,23 +140,65 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const activeCount = plans.filter((plan) => ["APPROVED", "ACTIVE"].includes(String(plan.status).toUpperCase())).length;
   const pendingCount = plans.filter((plan) => String(plan.status).toUpperCase() === "PENDING").length;
   const emergencyCount = plans.filter((plan) => ["7500", "7600", "7700"].includes(plan.transponder)).length;
-  const update = (key: keyof EditValues, value: string) => setDraft((current) => current ? { ...current, [key]: value } : current);
-  const edit = (plan: Plan) => { setEditId(plan.id); setDraft(makeDraft(plan)); setMessage(""); };
-  const cancel = () => { setEditId(null); setDraft(null); setMessage(""); };
-
-  const save = (plan: Plan) => {
-    if (!draft) return;
-    startTransition(async () => {
-      const result = await updateFlightPlanStrip(plan.id, draft);
-      if (!result.ok) { setMessage(result.error ?? "No se pudieron guardar los cambios."); return; }
-      setPlans((current) => current.map((item) => item.id === plan.id ? {
-        ...item, ...draft, flight_level: draft.flight_level.replace(/^FL/i, ""), transponder: draft.transponder,
-        notes: draft.remarks, sector_status: draft.sector_status,
-      } : item));
-      setMessage("Plan actualizado y disponible en todas las posiciones.");
-      setEditId(null); setDraft(null);
-    });
+  const flush = async (id: string, job: Job) => {
+    window.clearTimeout(job.timer);
+    job.timer = undefined;
+    if (job.busy || !Object.keys(job.changes).length) return;
+    job.busy = true;
+    job.error = undefined;
+    const sent = job.changes;
+    const keys = Object.keys(sent) as (keyof EditValues)[];
+    publish(id, job);
+    try {
+      const result = await updateFlightPlanStrip(id, { ...makeDraft(job.base), ...sent }, keys);
+      if (!result.ok) {
+        job.error = result.error || "No se pudo guardar.";
+      } else {
+        revision.current++;
+        job.base = { ...job.base, ...result.fields };
+        setPlans(current => current.map(plan => plan.id === id ? { ...plan, ...result.fields } : plan));
+        const remaining = { ...job.changes };
+        for (const key of keys) {
+          if (remaining[key] === sent[key]) delete remaining[key];
+        }
+        job.changes = remaining;
+      }
+    } catch {
+      job.error = "Error de conexión.";
+    } finally {
+      job.busy = false;
+      if (!Object.keys(job.changes).length) jobs.current.delete(id);
+      if (job.error && sent !== job.changes) job.error = undefined;
+      publish(id, job);
+      if (!job.error && !job.timer && Object.keys(job.changes).length) void flush(id, job);
+    }
   };
+
+  const update = (plan: Plan, key: keyof EditValues, value: string, immediate = false) => {
+    const job: Job = jobs.current.get(plan.id) ?? { base: plan, changes: {} };
+    jobs.current.set(plan.id, job);
+    job.base = plan;
+    job.changes = { ...job.changes, [key]: value };
+    job.error = undefined;
+    window.clearTimeout(job.timer);
+    publish(plan.id, job);
+    if (immediate) void flush(plan.id, job);
+    else job.timer = window.setTimeout(() => void flush(plan.id, job), 350);
+  };
+
+  const flushPending = (id: string) => {
+    const job = jobs.current.get(id);
+    if (job && !job.error) void flush(id, job);
+  };
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (jobs.current.size) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
   const handoff = (plan: Plan, position: string) => startTransition(async () => {
     const result = await transferFlightStrip(plan.id, position);
     if (!result.ok) { setMessage(result.error ?? "No se pudo transferir el strip."); return; }
@@ -233,25 +286,31 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
         {filtered.length === 0 ? <div className="px-6 py-16 text-center"><span aria-hidden="true" className="mx-auto text-2xl text-slate-500">✈</span><p className="mt-3 font-semibold text-white">No hay planes activos</p><p className="mt-1 text-sm text-slate-400">Los nuevos planes aparecerán aquí automáticamente.</p></div> :
           <div className="space-y-3 overflow-x-auto p-3">
             {filtered.map((plan) => {
-              const editing = editId === plan.id;
-              const editField = (key: keyof EditValues, className = "") => <input aria-label={key} value={draft?.[key] ?? ""} onChange={(event) => update(key, event.target.value)} className={`strip-input ${className}`}/>;
-              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft?.[key] ?? ""} onChange={(event) => update(key, event.target.value)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
+              const job = edits[plan.id];
+              const draft = { ...makeDraft(plan), ...job?.changes };
+              const editField = (key: keyof EditValues, className = "") => <input aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onBlur={() => flushPending(plan.id)} className={`strip-input ${className}`}/>;
+              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               const emergency = ["7500", "7600", "7700"].includes(plan.transponder);
               return <article key={plan.id} className={`flight-strip ${emergency ? "flight-strip-emergency" : plan.flight_rules === "VFR" ? "flight-strip-vfr" : ""}`}>
                 <div className="flex min-w-[1160px] items-stretch">
-                  <div className="strip-cell w-[130px]"><span className="strip-label">CALLSIGN</span>{editing ? editField("callsign", "strip-primary") : <strong className="strip-primary">{plan.callsign}</strong>}<span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
-                  <div className="strip-cell w-[100px]"><span className="strip-label">AIRCRAFT</span>{editing ? editField("aircraft_type") : <strong>{plan.aircraft_type}</strong>}{editing ? editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"]) : <span className="strip-secondary">{plan.flight_rules}</span>}</div>
-                  <div className="strip-cell w-[106px]"><span className="strip-label">DEP / RWY</span>{editing ? editField("departure_icao") : <strong>{plan.departure_icao}</strong>}{editing ? editField("assigned_runway") : <span className="strip-secondary">RWY {plan.assigned_runway || "—"}</span>}</div>
-                  <div className="strip-cell min-w-[300px] flex-1"><span className="strip-label">ROUTE / DESTINATION</span>{editing ? editField("route", "w-full") : <strong className="strip-route">{plan.route}</strong>}<span className="strip-secondary">DEST {editing ? editField("arrival_icao", "w-[80px]") : plan.arrival_icao} · CLR {editing ? editField("cleared_route", "min-w-[120px] flex-1") : plan.cleared_route || plan.route}</span></div>
-                  <div className="strip-cell w-[100px]"><span className="strip-label">LEVEL</span>{editing ? editField("flight_level") : <strong>FL{plan.flight_level}</strong>}<span className="strip-secondary">CLR {editing ? editField("cleared_level") : plan.cleared_level || plan.flight_level}</span></div>
-                  <div className="strip-cell w-[96px]"><span className="strip-label">SQUAWK</span>{editing ? editField("transponder") : <strong className="font-mono">{plan.squawk || plan.transponder}</strong>}<span className="strip-secondary">{emergency ? "EMERGENCY" : "XPDR"}</span></div>
-                  <div className="strip-cell w-[130px]"><span className="strip-label">SECTOR / CONTROL</span>{editing ? editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"]) : <strong>{statusLabel[plan.sector_status] ?? plan.sector_status}</strong>}<span className="strip-secondary">{plan.control_position_code || "UNASSIGNED"}</span></div>
+                  <div className="strip-cell w-[130px]"><span className="strip-label">CALLSIGN</span>{editField("callsign", "strip-primary")}<span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
+                  <div className="strip-cell w-[100px]"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
+                  <div className="strip-cell w-[106px]"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}{editField("assigned_runway")}</div>
+                  <div className="strip-cell min-w-[300px] flex-1"><span className="strip-label">ROUTE / DESTINATION</span>{editField("route", "w-full")}<span className="strip-secondary">DEST {editField("arrival_icao", "w-[80px]")} · CLR {editField("cleared_route", "min-w-[120px] flex-1")}</span></div>
+                  <div className="strip-cell w-[100px]"><span className="strip-label">LEVEL</span>{editField("flight_level")}<span className="strip-secondary">CLR {editField("cleared_level")}</span></div>
+                  <div className="strip-cell w-[96px]"><span className="strip-label">SQUAWK</span>{editField("transponder")}<span className="strip-secondary">{emergency ? "EMERGENCY" : "XPDR"}</span></div>
+                  <div className="strip-cell w-[130px]"><span className="strip-label">SECTOR / CONTROL</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}<span className="strip-secondary">{plan.control_position_code || "UNASSIGNED"}</span></div>
                 </div>
                 <div className="flex min-w-[1160px] items-center gap-2 border-t border-[#c7b994] px-2 py-1.5">
-                  <span className="strip-notes-label">RMK</span>{editing ? editField("remarks", "min-w-[180px] flex-1") : <span className="min-w-[180px] flex-1 truncate text-xs">{getVisibleFlightPlanNotes(plan.notes) || plan.strip_notes || "—"}</span>}
-                  {editing && <>{editField("strip_notes", "min-w-[120px] max-w-[220px]")}{editField("squawk", "w-[76px]")}<button type="button" disabled={pending} onClick={() => save(plan)} className="strip-action"><span aria-hidden="true">▣</span> Guardar</button><button type="button" disabled={pending} onClick={cancel} className="strip-action"><span aria-hidden="true">×</span> Cancelar</button></>}
-                  {!editing && <>{plan.status !== "PENDING" && <select aria-label={`Transferir ${plan.callsign}`} defaultValue="" onChange={(event) => event.target.value && handoff(plan, event.target.value)} className="strip-transfer"><option value="">Transferir a…</option>{Array.from(new Set(positions.map((item) => item.position.toUpperCase()))).filter((position) => position !== plan.control_position_code).sort().map((position) => <option key={position} value={position}>{position}</option>)}</select>}<button type="button" onClick={() => edit(plan)} className="strip-action"><span aria-hidden="true">✎</span> Editar plan</button></>}
+                  <span className="strip-notes-label">RMK</span>{editField("remarks", "min-w-[180px] flex-1")}
+                  {editField("strip_notes", "min-w-[120px] max-w-[220px]")}
+                  {editField("squawk", "w-[76px]")}
+                  {job?.error ? <span role="alert" className="text-xs text-red-800">{job.error} <button type="button" className="strip-action" onClick={() => {
+                    const failed = jobs.current.get(plan.id);
+                    if (failed) void flush(plan.id, failed);
+                  }}>Reintentar</button></span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="text-xs">Guardando…</span>}
+                  {plan.status !== "PENDING" && <select aria-label={`Transferir ${plan.callsign}`} defaultValue="" onChange={(event) => event.target.value && handoff(plan, event.target.value)} className="strip-transfer"><option value="">Transferir a…</option>{Array.from(new Set(positions.map((item) => item.position.toUpperCase()))).filter((position) => position !== plan.control_position_code).sort().map((position) => <option key={position} value={position}>{position}</option>)}</select>}
                   {emergency && <span className="ml-auto flex items-center gap-1 font-mono text-xs font-bold text-red-800"><span aria-hidden="true">⚠</span>{plan.transponder} EMERGENCY</span>}
                 </div>
                 {recentTransfers.length > 0 && <div className="flex min-w-[1160px] flex-wrap gap-x-4 border-t border-[#c7b994] bg-[#e9e2d0] px-3 py-1.5 text-[10px] text-[#514b40]">{recentTransfers.map((item, index) => <span key={`${item.flight_plan_id}-${item.transferred_at}-${index}`} className="font-mono">{item.from_position_code || "—"} → {item.to_position_code} · {new Date(item.transferred_at).toLocaleTimeString("es-CL", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })}Z · {item.transferred_by}{item.received_by ? ` → ${item.received_by}` : ""}</span>)}</div>}
