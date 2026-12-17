@@ -5,6 +5,7 @@ export type FlightPlanExtraFields = {
   cruiseSpeed: string;
   fuelDuration: string;
   registration: string;
+  assignedSpeed?: string;
 };
 
 type HiddenFlightPlanMetadata = FlightPlanExtraFields & {
@@ -13,7 +14,7 @@ type HiddenFlightPlanMetadata = FlightPlanExtraFields & {
   pilotTransponder: string;
 };
 
-const KNOWN_METADATA_PATTERN = /\[\[PF24_(?:GAME_CALLSIGN|XPDR_MODE|PILOT_XPDR|ALTERNATE|CRUISE_SPEED|FUEL_DURATION|REGISTRATION):[^\]\r\n]*\]\]\s*/gi;
+const KNOWN_METADATA_PATTERN = /\[\[PF24_(?:GAME_CALLSIGN|XPDR_MODE|PILOT_XPDR|ALTERNATE|CRUISE_SPEED|CLEARED_SPEED|FUEL_DURATION|REGISTRATION):[^\]\r\n]*\]\]\s*/gi;
 
 function readMarker(notes: string | null | undefined, key: string) {
   const pattern = new RegExp(`\\[\\[PF24_${key}:([^\\]\\r\\n]*)\\]\\]`, "i");
@@ -68,6 +69,7 @@ function readMetadata(notes: string | null | undefined): HiddenFlightPlanMetadat
     pilotTransponder: normalizePilotTransponder(readMarker(notes, "PILOT_XPDR")),
     alternate: normalizeAirportIcao(readMarker(notes, "ALTERNATE")),
     cruiseSpeed: normalizeCruiseSpeed(readMarker(notes, "CRUISE_SPEED")),
+    assignedSpeed: normalizeCruiseSpeed(readMarker(notes, "CLEARED_SPEED")),
     fuelDuration: normalizeFuelDuration(readMarker(notes, "FUEL_DURATION")),
     registration: normalizeAircraftRegistration(readMarker(notes, "REGISTRATION")),
   };
@@ -80,6 +82,7 @@ function buildNotes(metadata: HiddenFlightPlanMetadata, visibleNotes: string) {
   if (metadata.pilotTransponder) markers.push(`[[PF24_PILOT_XPDR:${metadata.pilotTransponder}]]`);
   if (metadata.alternate) markers.push(`[[PF24_ALTERNATE:${metadata.alternate}]]`);
   if (metadata.cruiseSpeed) markers.push(`[[PF24_CRUISE_SPEED:${metadata.cruiseSpeed}]]`);
+  if (metadata.assignedSpeed) markers.push(`[[PF24_CLEARED_SPEED:${metadata.assignedSpeed}]]`);
   if (metadata.fuelDuration) markers.push(`[[PF24_FUEL_DURATION:${metadata.fuelDuration}]]`);
   if (metadata.registration) markers.push(`[[PF24_REGISTRATION:${metadata.registration}]]`);
 
@@ -108,6 +111,7 @@ export function getFlightPlanExtraFieldsFromNotes(
   return {
     alternate: metadata.alternate,
     cruiseSpeed: metadata.cruiseSpeed,
+    assignedSpeed: metadata.assignedSpeed,
     fuelDuration: metadata.fuelDuration,
     registration: metadata.registration,
   };
