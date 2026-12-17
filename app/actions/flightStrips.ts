@@ -92,7 +92,7 @@ export async function disconnectFlightStripPosition() {
   return { ok: true };
 }
 
-export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
+export async function updateFlightPlanStrip(id: string, patch: StripPatch, changed?: (keyof StripPatch)[]) {
   const { controllerName } = await requireAtc();
   const callsign = patch.callsign.trim().toUpperCase();
   const aircraft = patch.aircraft_type.trim().toUpperCase();
@@ -120,7 +120,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
   if (duplicate) return { ok: false, error: "Ese callsign ya pertenece a otro vuelo activo." };
 
   const notes = setVisibleFlightPlanNotes(existing.notes, patch.remarks);
-  const { error } = await db.from("flight_plans").update({
+  const values = {
     callsign,
     aircraft_type: aircraft,
     flight_rules: rules,
@@ -136,15 +136,21 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch) {
     squawk: patch.squawk.trim() || transponder,
     strip_notes: patch.strip_notes.trim() || null,
     sector_status: sectorStatus || "STUP",
+  };
+  const fields = Object.fromEntries(Object.entries(values).filter(([key]) =>
+    !changed || changed.includes((key === "notes" ? "remarks" : key) as keyof StripPatch)
+  ));
+  const { data: saved, error } = await db.from("flight_plans").update({
+    ...fields,
     strip_updated_by: controllerName,
     strip_updated_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-  }).eq("id", id).in("status", ACTIVE_STATUSES);
-  if (error) return { ok: false, error: "No se pudieron guardar los cambios del plan." };
+  }).eq("id", id).in("status", ACTIVE_STATUSES).select("id").maybeSingle();
+  if (error || !saved) return { ok: false, error: "No se pudieron guardar los cambios del plan." };
   revalidatePath("/flight-strips");
   revalidatePath("/scope");
   revalidatePath("/pfpilot");
-  return { ok: true };
+  return { ok: true, fields };
 }
 
 export async function transferFlightStrip(id: string, toPosition: string) {
