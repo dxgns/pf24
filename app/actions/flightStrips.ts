@@ -97,77 +97,113 @@ export async function disconnectFlightStripPosition() {
 
 export async function updateFlightPlanStrip(id: string, patch: StripPatch, changed?: (keyof StripPatch)[]) {
   const { controllerName } = await requireAtc();
-  const callsign = patch.callsign.trim().toUpperCase();
-  const aircraft = patch.aircraft_type.trim().toUpperCase();
-  const rules = patch.flight_rules.trim().toUpperCase();
-  const departure = patch.departure_icao.trim().toUpperCase();
-  const arrival = patch.arrival_icao.trim().toUpperCase();
-  const route = patch.route.trim().toUpperCase().replace(/\s+/g, " ");
-  const level = patch.flight_level.trim().toUpperCase();
-  const transponder = patch.transponder.trim();
-  const sectorStatus = patch.sector_status.trim().toUpperCase();
-  const alternate = patch.alternate?.trim().toUpperCase();
-  const cruiseSpeed = patch.cruise_speed?.trim();
-  const assignedSpeed = patch.assigned_speed?.trim();
-
-  if (!/^[A-Z0-9-]{2,12}$/.test(callsign)) return { ok: false, error: "Callsign inválido." };
-  if (!/^[A-Z0-9]{2,8}$/.test(aircraft)) return { ok: false, error: "Tipo de aeronave inválido." };
-  if (!FLIGHT_RULES.includes(rules)) return { ok: false, error: "Reglas de vuelo inválidas." };
-  if (!/^[A-Z0-9]{4}$/.test(departure) || !/^[A-Z0-9]{4}$/.test(arrival) || departure === arrival) return { ok: false, error: "Revisa los aeropuertos de salida y llegada." };
-  if (route.length < 2 || route.length > 500) return { ok: false, error: "La ruta debe tener entre 2 y 500 caracteres." };
-  if (!/^\d{1,3}$/.test(level.replace(/^FL/i, ""))) return { ok: false, error: "El nivel debe usar un nivel de vuelo válido." };
-  if (!/^[0-7]{4}$/.test(transponder)) return { ok: false, error: "El transponder debe tener cuatro dígitos entre 0 y 7." };
-  if (sectorStatus && !SECTOR_STATUSES.includes(sectorStatus)) return { ok: false, error: "Estado operativo inválido." };
-  if (alternate && !/^[A-Z0-9]{4}$/.test(alternate)) return { ok: false, error: "El alterno debe ser un ICAO de cuatro caracteres." };
-  if (cruiseSpeed && !/^\d{1,3}$/.test(cruiseSpeed)) return { ok: false, error: "La velocidad de crucero debe estar entre 0 y 999." };
-  if (assignedSpeed && !/^\d{1,3}$/.test(assignedSpeed)) return { ok: false, error: "La velocidad asignada debe estar entre 0 y 999." };
+  const allowed = new Set<keyof StripPatch>([
+    "flight_rules", "flight_level", "alternate", "sector_status",
+    "squawk", "strip_notes", "cleared_level", "assigned_speed",
+  ]);
+  const requested = Array.from(new Set(changed ?? []));
+  if (!requested.length || requested.some((key) => !allowed.has(key))) {
+    return { ok: false, error: "Solo se permiten los campos operativos autorizados." };
+  }
 
   const db = getSupabaseAdmin();
-  const { data: existing, error: lookupError } = await db.from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
-  if (lookupError || !existing || !ACTIVE_STATUSES.includes(String(existing.status).toUpperCase())) return { ok: false, error: "El plan ya no está activo." };
-  const { data: duplicate } = await db.from("flight_plans").select("id").eq("callsign", callsign).neq("id", id).neq("status", "FINISHED").maybeSingle();
-  if (duplicate) return { ok: false, error: "Ese callsign ya pertenece a otro vuelo activo." };
+  const { data: existing, error: lookupError } = await db
+    .from("flight_plans")
+    .select("id,notes,status,squawk,transponder")
+    .eq("id", id)
+    .maybeSingle();
+  if (lookupError || !existing || !ACTIVE_STATUSES.includes(String(existing.status).toUpperCase())) {
+    return { ok: false, error: "El plan ya no está activo." };
+  }
 
-  const visibleNotes = setVisibleFlightPlanNotes(existing.notes, patch.remarks);
-  const notes = setFlightPlanExtraFieldsInNotes(visibleNotes, {
-    ...getFlightPlanExtraFieldsFromNotes(existing.notes),
-    ...(patch.alternate === undefined ? {} : { alternate: alternate ?? "" }),
-    ...(patch.cruise_speed === undefined ? {} : { cruiseSpeed: cruiseSpeed ?? "" }),
-    ...(patch.assigned_speed === undefined ? {} : { assignedSpeed: assignedSpeed ?? "" }),
-  });
-  const values = {
-    callsign,
-    aircraft_type: aircraft,
-    flight_rules: rules,
-    departure_icao: departure,
-    arrival_icao: arrival,
-    route,
-    flight_level: level.replace(/^FL/i, ""),
-    transponder,
-    notes,
-    assigned_runway: patch.assigned_runway.trim().toUpperCase() || null,
-    cleared_route: patch.cleared_route.trim().toUpperCase() || route,
-    cleared_level: patch.cleared_level.trim().toUpperCase().replace(/^FL/i, "") || level.replace(/^FL/i, ""),
-    squawk: patch.squawk.trim() || transponder,
-    strip_notes: patch.strip_notes.trim() || null,
-    sector_status: sectorStatus || "STUP",
-  };
-  const fields = Object.fromEntries(Object.entries(values).filter(([key]) =>
-    !changed || (key === "notes"
-      ? changed.some((field) => ["remarks", "alternate", "cruise_speed", "assigned_speed"].includes(field))
-      : changed.includes(key as keyof StripPatch))
-  ));
+  const values: Record<string, unknown> = {};
+  let notes = existing.notes as string | null;
+  if (requested.includes("flight_rules")) {
+    const value = patch.flight_rules.trim().toUpperCase();
+    if (!FLIGHT_RULES.includes(value)) return { ok: false, error: "Reglas de vuelo inválidas." };
+    values.flight_rules = value;
+  }
+  if (requested.includes("flight_level")) {
+    const value = patch.flight_level.trim().toUpperCase().replace(/^FL/i, "");
+    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "Ingresa un nivel de vuelo válido." };
+    values.flight_level = value;
+  }
+  if (requested.includes("alternate")) {
+    const value = (patch.alternate ?? "").trim().toUpperCase();
+    if (value && !/^[A-Z0-9]{4}$/.test(value)) return { ok: false, error: "El alterno debe ser un ICAO de cuatro caracteres." };
+    const extras = getFlightPlanExtraFieldsFromNotes(notes);
+    notes = setFlightPlanExtraFieldsInNotes(notes, { ...extras, alternate: value });
+    values.notes = notes;
+  }
+  if (requested.includes("sector_status")) {
+    const value = patch.sector_status.trim().toUpperCase();
+    if (!SECTOR_STATUSES.includes(value)) return { ok: false, error: "Estado operativo inválido." };
+    values.sector_status = value;
+  }
+  if (requested.includes("squawk")) {
+    const value = patch.squawk.trim();
+    if (value && !/^[0-7]{4}$/.test(value)) return { ok: false, error: "El SSR debe contener cuatro dígitos entre 0 y 7." };
+    values.squawk = value || null;
+  }
+  if (requested.includes("strip_notes")) {
+    const value = patch.strip_notes.trim().toUpperCase().slice(0, 120);
+    values.strip_notes = value || null;
+  }
+  if (requested.includes("cleared_level")) {
+    const value = patch.cleared_level.trim().toUpperCase().replace(/^FL/i, "");
+    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "ALT debe ser un nivel de vuelo válido." };
+    values.cleared_level = value || null;
+  }
+  if (requested.includes("assigned_speed")) {
+    const value = (patch.assigned_speed ?? "").trim();
+    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "SPD debe estar entre 0 y 999." };
+    const extras = getFlightPlanExtraFieldsFromNotes(notes);
+    notes = setFlightPlanExtraFieldsInNotes(notes, { ...extras, assignedSpeed: value });
+    values.notes = notes;
+  }
+
+  if (!Object.keys(values).length) return { ok: false, error: "No hay cambios para guardar." };
+  const now = new Date().toISOString();
   const { data: saved, error } = await db.from("flight_plans").update({
-    ...fields,
+    ...values,
     strip_updated_by: controllerName,
-    strip_updated_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    strip_updated_at: now,
+    updated_at: now,
   }).eq("id", id).in("status", ACTIVE_STATUSES).select("id").maybeSingle();
-  if (error || !saved) return { ok: false, error: "No se pudieron guardar los cambios del plan." };
+  if (error || !saved) return { ok: false, error: "No se pudieron guardar los cambios del strip." };
+
   revalidatePath("/flight-strips");
   revalidatePath("/scope");
   revalidatePath("/pfpilot");
-  return { ok: true, fields };
+  return { ok: true, fields: values };
+}
+
+export async function resetFlightStripAssignments(id: string) {
+  const { controllerName } = await requireAtc();
+  const db = getSupabaseAdmin();
+  const { data: existing, error: lookupError } = await db
+    .from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
+  if (lookupError || !existing || !ACTIVE_STATUSES.includes(String(existing.status).toUpperCase())) {
+    return { ok: false, error: "El plan ya no está activo." };
+  }
+  const extras = getFlightPlanExtraFieldsFromNotes(existing.notes);
+  const notes = setFlightPlanExtraFieldsInNotes(existing.notes, { ...extras, assignedSpeed: "" });
+  const now = new Date().toISOString();
+  const { error } = await db.from("flight_plans").update({
+    squawk: null,
+    strip_notes: null,
+    cleared_level: null,
+    sector_status: "STUP",
+    notes,
+    strip_updated_by: controllerName,
+    strip_updated_at: now,
+    updated_at: now,
+  }).eq("id", id).in("status", ACTIVE_STATUSES);
+  if (error) return { ok: false, error: "No se pudo reiniciar la strip." };
+  revalidatePath("/flight-strips");
+  revalidatePath("/scope");
+  revalidatePath("/pfpilot");
+  return { ok: true };
 }
 
 export async function transferFlightStrip(id: string, toPosition: string) {
