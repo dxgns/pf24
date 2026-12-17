@@ -333,7 +333,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                 <div className="tm-flight-grid">
                   <div className="tm-column tm-destination">
                     <div className="tm-cell">{editField("departure_icao")}</div>
-                    <div className="tm-cell">{editSelect("flight_rules", ["I", "V", "Y", "Z"])}</div>
+                    <div className="tm-cell">{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
                     <div className="tm-cell">{editField("transponder")}</div>
                     <div className="tm-cell tm-last-cell"/>
                   </div>
