@@ -182,43 +182,43 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   white-space: nowrap;
 }
 
-/* PF24 flight progress strips */
+/* PF24 flight progress strips · Aurora Traffic Manager palette */
 .flight-strip {
   overflow-x: auto;
-  border: 1px solid #a99c80;
-  background: #f2ecd9;
-  color: #18212a;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+  border: 1px solid #85898c;
+  background: #55585b;
+  color: #f0f1f2;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .22);
 }
-.flight-strip-vfr { background: #e5eed8; }
-.flight-strip-emergency { background: #f5dddd; border-color: #be5555; }
+.flight-strip-vfr { background: #535b56; }
+.flight-strip-emergency { background: #604c4d; border-color: #bd6969; }
 .strip-cell {
   display: flex;
   min-height: 76px;
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  border-right: 1px solid #c7b994;
+  border-right: 1px solid #777b7e;
   padding: 6px 9px;
   font-family: "Courier New", monospace;
   font-size: 12px;
 }
 .strip-label, .strip-notes-label {
-  color: #665d4c;
+  color: #d2d4d6;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .09em;
 }
 .strip-primary { font-size: 16px; letter-spacing: .03em; }
 .strip-route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.strip-secondary { color: #5f5a4f; font-size: 10px; }
+.strip-secondary { color: #d0d2d4; font-size: 10px; }
 .strip-input, .strip-transfer {
   min-width: 0;
-  border: 1px solid #a99c80;
+  border: 1px solid #85898c;
   border-radius: 2px;
-  background: #fffdf6;
+  background: #414548;
   padding: 3px 5px;
-  color: #18212a;
+  color: #f5f5f5;
   font-family: "Courier New", monospace;
   font-size: 11px;
 }
@@ -226,11 +226,12 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1px solid #9d927c;
+  border: 1px solid #85898c;
   border-radius: 2px;
+  background: #5d6164;
   padding: 4px 7px;
-  color: #26313a;
+  color: #f0f1f2;
   font-size: 11px;
   font-weight: 600;
 }
-.strip-action:hover { background: #e5ddc9; }
+.strip-action:hover { background: #707477; }
