@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
+import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, resetFlightStripAssignments, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { supabase } from "@/lib/supabase";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { getFlightPlanExtraFieldsFromNotes, getGameCallsignFromNotes, getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
@@ -80,6 +80,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPosition, setSelectedPosition] = useState("");
+  const [ssrInputs, setSsrInputs] = useState<Record<string, string>>({});
   const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   useEffect(() => {
@@ -203,16 +204,15 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     }
   };
 
-  const update = (plan: Plan, key: keyof EditValues, value: string, immediate = false) => {
+  const update = (plan: Plan, key: keyof EditValues, value: string) => {
     const job: Job = jobs.current.get(plan.id) ?? { base: plan, changes: {} };
     jobs.current.set(plan.id, job);
     job.base = plan;
-    job.changes = { ...job.changes, [key]: value };
+    job.changes = { ...job.changes, [key]: value.toUpperCase() };
     job.error = undefined;
     window.clearTimeout(job.timer);
+    job.timer = undefined;
     publish(plan.id, job);
-    if (immediate) void flush(plan.id, job);
-    else job.timer = window.setTimeout(() => void flush(plan.id, job), 350);
   };
 
   const flushPending = (id: string) => {
@@ -328,7 +328,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-column tm-destination">
                     <div className="tm-cell">{plan.departure_icao}</div>
                     <div className="tm-cell">{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
-                    <div className="tm-cell tm-last-cell">{plan.transponder}</div>
+                    <div className="tm-cell tm-last-cell">{plan.squawk || ""}</div>
                   </div>
                   <div className="tm-column tm-aircraft">
                     <div className="tm-cell"><span className="tm-flight-level-prefix">FL</span>{editField("flight_level")}</div>
@@ -349,7 +349,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-column tm-arrival">
                     <div className="tm-cell">{plan.arrival_icao}</div>
                     <div className="tm-cell">{plan.squawk || ""}</div>
-                    <div className="tm-cell tm-last-cell">{plan.assigned_runway || ""}</div>
+                    <div className="tm-cell tm-last-cell tm-d3-readout"><span>{draft.cleared_level ? `FL${draft.cleared_level.replace(/^FL/i, "")}` : ""}</span><span>{draft.assigned_speed ? `SPD ${draft.assigned_speed}` : ""}</span></div>
                   </div>
                   <div className="tm-route-column">
                     <div className="tm-route">{plan.route}</div>
@@ -365,29 +365,29 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-metar" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</div>
                 </div>
                 <div className="tm-actions">
-                  <input aria-label="Procedimiento WP" value={draft.strip_notes} onChange={(event) => update(plan, "strip_notes", event.target.value)} onKeyDown={(event) => event.key === "Enter" && flushPending(plan.id)} className="tm-procedure" placeholder="WP"/>
+                  <input aria-label="Procedimiento WP" value={draft.strip_notes} onChange={(event) => update(plan, "strip_notes", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); flushPending(plan.id); } }} className="tm-procedure" placeholder="WP"/>
                   <button type="button" className="tm-select-arrow" aria-label="Seleccionar procedimiento">▾</button>
                   <span className="tm-action-label">ALT</span>
-                  <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => update(plan, "cleared_level", String(Math.max(0, Number(draft.cleared_level || 0) - 10)), true)}>↓</button>
-                  <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => update(plan, "cleared_level", String(Math.min(600, Number(draft.cleared_level || 0) + 10)), true)}>↑</button>
-                  <input aria-label="Altitud asignada" value={draft.cleared_level} onChange={(event) => update(plan, "cleared_level", event.target.value)} onKeyDown={(event) => event.key === "Enter" && flushPending(plan.id)} className="tm-assignment"/>
+                  <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => update(plan, "cleared_level", String(Math.max(0, Number(draft.cleared_level || 0) - 10)))}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => update(plan, "cleared_level", String(Math.min(600, Number(draft.cleared_level || 0) + 10)))}>↑</button>
+                  <input aria-label="Altitud asignada" value={draft.cleared_level} onChange={(event) => update(plan, "cleared_level", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); flushPending(plan.id); } }} className="tm-assignment"/>
                   <button type="button" className="tm-select-arrow" aria-label="Opciones de altitud">▾</button>
                   <span className="tm-action-label">SPD</span>
-                  <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => update(plan, "assigned_speed", String(Math.max(0, Number(draft.assigned_speed || 0) - 10)), true)}>↓</button>
-                  <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => update(plan, "assigned_speed", String(Math.min(999, Number(draft.assigned_speed || 0) + 10)), true)}>↑</button>
-                  <input aria-label="Velocidad asignada" value={draft.assigned_speed} onChange={(event) => update(plan, "assigned_speed", event.target.value)} onBlur={() => flushPending(plan.id)} className="tm-assignment"/>
+                  <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => update(plan, "assigned_speed", String(Math.max(0, Number(draft.assigned_speed || 0) - 10)))}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => update(plan, "assigned_speed", String(Math.min(999, Number(draft.assigned_speed || 0) + 10)))}>↑</button>
+                  <input aria-label="Velocidad asignada" value={draft.assigned_speed} onChange={(event) => update(plan, "assigned_speed", event.target.value)} className="tm-assignment"/>
                   <button type="button" className="tm-select-arrow" aria-label="Opciones de velocidad">▾</button>
                   <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => flushPending(plan.id)}>✓</button>
-                  <button type="button" aria-label="Eliminar asignaciones" className="tm-delete" onClick={() => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); }}>DEL</button>
-                  <button type="button" aria-label="Leer transponder" className="tm-squawk-button">SQK</button>
-                  <span className="tm-squawk-value">{draft.squawk}</span>
-                  <button type="button" aria-label="Asignar transponder automáticamente" className="tm-req-ssr" onClick={() => { const code = String(1000 + Math.floor(Math.random() * 6777)); update(plan, "squawk", code); flushPending(plan.id); }}>REQ SSR</button><input aria-label="Ingresar SSR" value={draft.squawk} onChange={(event) => update(plan, "squawk", event.target.value)} onKeyDown={(event) => event.key === "Enter" && flushPending(plan.id)} className="tm-assignment tm-ssr-input"/>
+                  <button type="button" aria-label="Reiniciar vuelo" className="tm-delete" disabled={pending} onClick={() => startTransition(async () => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); const result = await resetFlightStripAssignments(plan.id); if (!result.ok) { setMessage(result.error ?? "No se pudo reiniciar el vuelo."); return; } setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); setPlans(current => current.map(item => item.id === plan.id ? { ...item, squawk: null, strip_notes: null, cleared_level: null, sector_status: "STUP" } : item)); setSsrInputs(current => ({ ...current, [plan.id]: "" })); setMessage(`${plan.callsign}: strip reiniciada.`); })}>DEL</button>
+                  <button type="button" aria-label="SSR asignado" className="tm-squawk-button">SQK</button>
+                  <span className="tm-squawk-value">{plan.squawk || ""}</span>
+                  <button type="button" aria-label="Enviar SSR" className="tm-req-ssr" onClick={() => { const code = (ssrInputs[plan.id] ?? "").trim(); if (!/^[0-7]{4}$/.test(code)) { setMessage("Ingresa un SSR válido de cuatro dígitos entre 0 y 7."); return; } update(plan, "squawk", code); setMessage(`${plan.callsign}: SSR ${code} pendiente de confirmar.`); }}>REQ SSR</button><input aria-label="Ingresar SSR" placeholder="----" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const code = (ssrInputs[plan.id] ?? "").trim(); if (/^[0-7]{4}$/.test(code)) { update(plan, "squawk", code); setMessage(`${plan.callsign}: SSR ${code} pendiente de confirmar.`); } } }} className="tm-assignment tm-ssr-input"/>
                   {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">Guardando…</span>}
                 </div>
               </article>;
             })}
           </div>}
-        <footer className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">Edición guardada en flight_plans · los pases y avisos quedan registrados · controlador: {initialData.controllerName}</footer>
+        <footer className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">Los cambios requieren ✓ o Enter para confirmarse · Edición guardada en flight_plans · los pases y avisos quedan registrados · controlador: {initialData.controllerName}</footer>
       </section>
     </section>
   </main>;
