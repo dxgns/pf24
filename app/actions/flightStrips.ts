@@ -47,7 +47,7 @@ export async function loadFlightStripData() {
   const sessions = sessionsResult.data ?? [];
   const positions = Array.from(new Set(sessions.map((item) => String(item.position ?? "").trim().toUpperCase()).filter(Boolean)));
   const notifications = (notificationsResult.data ?? []).filter((item) =>
-    item.target_controller === controllerName || positions.includes(String(item.target_position ?? "").toUpperCase()),
+    String(item.target_controller ?? "").trim().toLowerCase() === controllerName.trim().toLowerCase(),
   );
   const { data: transfers } = await db.from("flight_strip_transfers").select("*").order("transferred_at", { ascending: false }).limit(250);
   return { plans: plansResult.data ?? [], positions: sessions, notifications, transfers: transfers ?? [], controllerName };
