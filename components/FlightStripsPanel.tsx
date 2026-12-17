@@ -291,25 +291,24 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const editField = (key: keyof EditValues, className = "") => <input aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onBlur={() => flushPending(plan.id)} className={`strip-input ${className}`}/>;
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
-              const emergency = ["7500", "7600", "7700"].includes(plan.transponder);
-              return <article key={plan.id} className={`flight-strip ${emergency ? "flight-strip-emergency" : plan.flight_rules === "VFR" ? "flight-strip-vfr" : ""}`}>
-                <div className="grid min-w-[1160px] grid-cols-[112px_110px_112px_minmax(360px,1fr)_90px_96px_130px] items-stretch">
-                  <div className="strip-cell"><span className="strip-label">CALLSIGN</span>{editField("callsign", "strip-primary")}<span className="strip-secondary">LECTURA CALLSIGN</span><span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
-                  <div className="strip-cell"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}<span className="strip-label">REGLAS</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
-                  <div className="strip-cell"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}<span className="strip-secondary">PISTA</span>{editField("assigned_runway")}</div>
+              return <article key={plan.id} className="flight-strip">
+                <div className="grid min-w-[1160px] grid-cols-[130px_100px_106px_minmax(420px,1fr)_100px_96px_130px] items-stretch">
+                  <div className="strip-cell"><span className="strip-label">CALLSIGN</span>{editField("callsign", "strip-primary")}<span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
+                  <div className="strip-cell"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}<span className="strip-label">IFR / VFR</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
+                  <div className="strip-cell"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}{editField("assigned_runway")}</div>
                   <div className="strip-cell"><span className="strip-label">ROUTE / DESTINATION</span>{editField("route", "w-full")}<div className="flex items-center gap-1"><span className="strip-secondary">DEST</span>{editField("arrival_icao", "w-[74px]")}<span className="strip-secondary">CLR</span>{editField("cleared_route", "min-w-0 flex-1")}</div></div>
                   <div className="strip-cell"><span className="strip-label">LEVEL</span>{editField("flight_level")}<span className="strip-secondary">CLR</span>{editField("cleared_level")}</div>
-                  <div className="strip-cell"><span className="strip-label">SQUAWK</span>{editField("squawk")}<span className="strip-secondary">ACTUAL</span>{editField("transponder")}</div>
+                  <div className="strip-cell"><span className="strip-label">SQUAWK</span>{editField("squawk")}<span className="strip-secondary">XPDR</span></div>
                   <div className="strip-cell"><span className="strip-label">SECTOR / CONTROL</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}<span className="strip-secondary">{plan.control_position_code || "UNASSIGNED"}</span></div>
                 </div>
                 <div className="flex min-w-[1160px] items-center gap-2 border-t border-[#c7b994] px-2 py-1.5">
                   <span className="strip-notes-label">RMK</span>{editField("remarks", "h-8 min-w-[180px] flex-1")}
-                  <span className="strip-notes-label whitespace-nowrap">FREE TEXT</span>{editField("strip_notes", "h-8 w-[180px]")}
+                  {editField("strip_notes", "h-8 w-[153px]")}
+                  {editField("transponder", "h-8 w-[74px]")}
                   {job?.error ? <span role="alert" className="text-xs text-red-800">{job.error} <button type="button" className="strip-action" onClick={() => {
                     const failed = jobs.current.get(plan.id);
                     if (failed) void flush(plan.id, failed);
                   }}>Reintentar</button></span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="text-xs">Guardando…</span>}
-                  {emergency && <span className="flex items-center gap-1 font-mono text-xs font-bold text-red-800"><span aria-hidden="true">⚠</span>{plan.transponder} EMERGENCIA</span>}
                 </div>
                 {recentTransfers.length > 0 && <div className="flex min-w-[1160px] flex-wrap gap-x-4 border-t border-[#c7b994] bg-[#e9e2d0] px-3 py-1.5 text-[10px] text-[#514b40]">{recentTransfers.map((item, index) => <span key={`${item.flight_plan_id}-${item.transferred_at}-${index}`} className="font-mono">{item.from_position_code || "—"} → {item.to_position_code} · {new Date(item.transferred_at).toLocaleTimeString("es-CL", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })}Z · {item.transferred_by}{item.received_by ? ` → ${item.received_by}` : ""}</span>)}</div>}
               </article>;
