@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { supabase } from "@/lib/supabase";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
-import { getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
+import { getFlightPlanExtraFieldsFromNotes, getGameCallsignFromNotes, getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
 
 type Plan = {
   id: string;
@@ -36,18 +36,23 @@ type EditValues = {
   callsign: string; aircraft_type: string; flight_rules: string; departure_icao: string; arrival_icao: string;
   route: string; flight_level: string; transponder: string; remarks: string; assigned_runway: string;
   cleared_route: string; cleared_level: string; squawk: string; strip_notes: string; sector_status: string;
+  alternate: string; cruise_speed: string;
 };
 
 const ATC_POSITION_OPTIONS = Object.entries({ ...ATC_FREQUENCIES, PF24_CTR: "---.---" }).sort(([left], [right]) => left.localeCompare(right));
 
-const makeDraft = (plan: Plan): EditValues => ({
-  callsign: plan.callsign ?? "", aircraft_type: plan.aircraft_type ?? "", flight_rules: plan.flight_rules ?? "IFR",
-  departure_icao: plan.departure_icao ?? "", arrival_icao: plan.arrival_icao ?? "", route: plan.route ?? "",
-  flight_level: plan.flight_level ?? "", transponder: plan.transponder ?? "", remarks: getVisibleFlightPlanNotes(plan.notes),
-  assigned_runway: plan.assigned_runway ?? "", cleared_route: plan.cleared_route ?? plan.route ?? "",
-  cleared_level: plan.cleared_level ?? plan.flight_level ?? "", squawk: plan.squawk ?? plan.transponder ?? "",
-  strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status || "STUP",
-});
+const makeDraft = (plan: Plan): EditValues => {
+  const extra = getFlightPlanExtraFieldsFromNotes(plan.notes);
+  return {
+    callsign: plan.callsign ?? "", aircraft_type: plan.aircraft_type ?? "", flight_rules: plan.flight_rules ?? "IFR",
+    departure_icao: plan.departure_icao ?? "", arrival_icao: plan.arrival_icao ?? "", route: plan.route ?? "",
+    flight_level: plan.flight_level ?? "", transponder: plan.transponder ?? "", remarks: getVisibleFlightPlanNotes(plan.notes),
+    assigned_runway: plan.assigned_runway ?? "", cleared_route: plan.cleared_route ?? plan.route ?? "",
+    cleared_level: plan.cleared_level ?? plan.flight_level ?? "", squawk: plan.squawk ?? plan.transponder ?? "",
+    strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status || "STUP",
+    alternate: extra.alternate, cruise_speed: extra.cruiseSpeed,
+  };
+};
 
 export default function FlightStripsPanel({ initialData }: { initialData: { plans: Plan[]; positions: Position[]; notifications: Notice[]; transfers: Transfer[]; controllerName: string } }) {
   const [plans, setPlans] = useState(initialData.plans);
@@ -312,53 +317,77 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
             {filtered.map((plan) => {
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
-              const editField = (key: keyof EditValues, className = "") => <input aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onBlur={() => flushPending(plan.id)} className={`strip-input ${className}`}/>;
-              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
+              const editField = (key: keyof EditValues, className = "") => <input aria-label={key} placeholder={key === "strip_notes" ? "Text" : undefined} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onBlur={() => flushPending(plan.id)} className={`strip-input tm-value-input ${className}`}/>;
+              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
-              return <article key={plan.id} className="flight-strip">
-                <div className="flex min-w-[852px] items-center border-b border-[#777b7e] bg-[#696d70] px-1.5 py-[2px] font-mono text-[8px] font-bold tracking-wide text-[#f2f3f4]">
+              return <article key={plan.id} className={\`flight-strip tm-strip \${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} \${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}\`}>
+                <div className="tm-titlebar">
                   <span>TRAFFIC MANAGER</span>
-                </div>
-                <div className="grid min-w-[852px] grid-cols-[84px_64px_92px_96px_minmax(516px,1fr)] items-stretch">
-                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
-                    <span className="strip-label">DESTINO</span>{editField("arrival_icao", "h-[17px]")}
-                    <span className="strip-label">REGLAS DE VUELO</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}
-                    <span className="strip-label">TRANSPONDER ACTUAL</span>{editField("transponder", "h-[17px]")}
-                  </div>
-                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
-                    <span className="strip-label">AERONAVE</span>{editField("aircraft_type", "h-[17px]")}
-                    <span className="strip-label">ALTERNO</span><input aria-label="Alterno" className="strip-input h-[17px]"/>
-                  </div>
-                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
-                    <span className="strip-label">CALLSIGN</span>{editField("callsign", "h-[17px]")}
-                    <span className="strip-label">LECTURA CALLSIGN</span><span className="strip-secondary truncate">{plan.callsign}</span>
-                    <span className="strip-secondary truncate">{String(plan.status).toUpperCase()}</span>
-                  </div>
-                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
-                    <span className="strip-label">ARRIBO</span><input aria-label="Arribo" className="strip-input h-[17px]"/>
-                    <span className="strip-label">TRANSPONDER ASIGNADO</span>{editField("squawk", "h-[17px]")}
-                    <span className="strip-label">ESTADO DE VUELO</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}
-                    <span className="strip-secondary truncate">{plan.control_position_code || "UNASSIGNED"}</span>
-                  </div>
-                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1.5 py-1">
-                    <span className="strip-label">RUTA</span>{editField("route", "h-[18px] w-full")}
-                    <div className="grid min-w-0 grid-cols-1 gap-[2px]">
-                      <div className="flex min-w-0 items-center gap-1"><span className="strip-label w-[32px] shrink-0">RMK'S</span>{editField("remarks", "h-[17px] min-w-0 flex-1")}</div>
-                      <div className="flex min-w-0 items-center gap-1"><span className="strip-label w-[72px] shrink-0">METAR DEST</span><span className="mono min-w-0 flex-1 truncate text-[9px]" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</span></div>
-                    </div>
+                  <div className="tm-title-meter" aria-hidden="true"><span/></div>
+                  <div className="tm-window-buttons">
+                    <button type="button" aria-label="Minimizar strip">↕</button>
+                    <button type="button" aria-label="Restaurar strip">◩</button>
+                    <button type="button" aria-label="Cerrar strip">×</button>
                   </div>
                 </div>
-                <div className="flex min-w-[852px] items-center gap-1 border-t border-[#777b7e] px-1 py-[3px] font-mono">
-                  <span className="strip-label">TEXTO LIBRE</span>{editField("strip_notes", "h-[19px] w-[100px]")}
-                  <button type="button" className="strip-action h-[19px] px-1.5">SEND</button>
-                  <span className="strip-label">PROCEDIMIENTO</span><select aria-label="Procedimiento" defaultValue="WP" className="strip-input h-[19px] w-[42px]"><option>WP</option></select>
-                  <span className="strip-label">ALT</span><button type="button" className="strip-action h-[19px] px-1">↓</button><input aria-label="Altitud asignada" placeholder="000" className="strip-input h-[19px] w-[42px] text-center"/><button type="button" className="strip-action h-[19px] px-1">↑</button>
-                  <span className="strip-label">SPD</span><button type="button" className="strip-action h-[19px] px-1">↓</button><input aria-label="Velocidad asignada" placeholder="000" className="strip-input h-[19px] w-[42px] text-center"/><button type="button" className="strip-action h-[19px] px-1">↑</button>
-                  <button type="button" aria-label="Enviar asignaciones" className="strip-action h-[19px] px-1.5">✓</button>
-                  <button type="button" aria-label="Eliminar asignaciones" className="strip-action h-[19px] px-1.5">DEL</button>
-                  <button type="button" aria-label="Leer transponder" className="strip-action h-[19px] px-1.5">SQK</button>
-                  <button type="button" aria-label="Asignar transponder automáticamente" className="strip-action h-[19px] px-1.5">REQ SSR</button>
-                  {job?.error ? <span role="alert" className="text-[9px] text-red-800">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="text-[9px]">Guardando…</span>}
+                <div className="tm-flight-grid">
+                  <div className="tm-column tm-destination">
+                    <div className="tm-cell">{editField("departure_icao")}</div>
+                    <div className="tm-cell">{editSelect("flight_rules", ["I", "V", "Y", "Z"])}</div>
+                    <div className="tm-cell">{editField("transponder")}</div>
+                    <div className="tm-cell tm-last-cell"/>
+                  </div>
+                  <div className="tm-column tm-aircraft">
+                    <div className="tm-cell">{editField("aircraft_type")}</div>
+                    <div className="tm-cell">{editField("flight_level")}</div>
+                    <div className="tm-cell">{editField("cruise_speed")}</div>
+                    <div className="tm-cell tm-last-cell">{editField("alternate")}</div>
+                  </div>
+                  <div className="tm-column tm-callsign">
+                    <div className="tm-cell">{editField("callsign")}</div>
+                    <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
+                    <div className="tm-cell tm-readback">{draft.sector_status.toUpperCase()} / {plan.control_position_code || "UNASSIGNED"}</div>
+                    <div className="tm-cell tm-last-cell"/>
+                  </div>
+                  <div className="tm-column tm-arrival">
+                    <div className="tm-cell">{editField("arrival_icao")}</div>
+                    <div className="tm-cell">{editField("squawk")}</div>
+                    <div className="tm-cell">{editField("assigned_runway")}</div>
+                    <div className="tm-cell tm-last-cell"/>
+                  </div>
+                  <div className="tm-route-column">
+                    <div className="tm-route">{editField("route")}</div>
+                    <div className="tm-route tm-route-empty"/>
+                    <div className="tm-remarks">{editField("remarks")}</div>
+                  </div>
+                </div>
+                <div className="tm-message-row">
+                  <div className="tm-free-text">{editField("strip_notes")}</div>
+                  <button type="button" className="tm-dropdown" aria-label="Opciones de texto libre">▾</button>
+                  <button type="button" className="tm-send" onClick={() => flushPending(plan.id)}>SEND</button>
+                  <div className="tm-metar" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</div>
+                </div>
+                <div className="tm-actions">
+                  <select aria-label="Procedimiento" defaultValue="WP" className="tm-procedure"><option>WP</option></select>
+                  <button type="button" className="tm-select-arrow" aria-label="Seleccionar procedimiento">▾</button>
+                  <span className="tm-action-label">ALT</span>
+                  <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => update(plan, "cleared_level", String(Math.max(0, Number(draft.cleared_level || 0) - 10)), true)}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => update(plan, "cleared_level", String(Math.min(600, Number(draft.cleared_level || 0) + 10)), true)}>↑</button>
+                  <input aria-label="Altitud asignada" value={draft.cleared_level} onChange={(event) => update(plan, "cleared_level", event.target.value)} onBlur={() => flushPending(plan.id)} className="tm-assignment"/>
+                  <button type="button" className="tm-select-arrow" aria-label="Opciones de altitud">▾</button>
+                  <span className="tm-action-label">SPD</span>
+                  <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => update(plan, "cruise_speed", String(Math.max(0, Number(draft.cruise_speed || 0) - 10)), true)}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => update(plan, "cruise_speed", String(Math.min(999, Number(draft.cruise_speed || 0) + 10)), true)}>↑</button>
+                  <input aria-label="Velocidad asignada" value={draft.cruise_speed} onChange={(event) => update(plan, "cruise_speed", event.target.value)} onBlur={() => flushPending(plan.id)} className="tm-assignment"/>
+                  <button type="button" className="tm-select-arrow" aria-label="Opciones de velocidad">▾</button>
+                  <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => { update(plan, "cleared_level", draft.cleared_level, true); update(plan, "cruise_speed", draft.cruise_speed, true); }}>✓</button>
+                  <button type="button" aria-label="Eliminar asignaciones" className="tm-delete" onClick={() => { update(plan, "cleared_level", "", false); update(plan, "cruise_speed", "", false); flushPending(plan.id); }}>DEL</button>
+                  <button type="button" aria-label="Leer transponder" className="tm-squawk-button">SQK</button>
+                  <span className="tm-squawk-value">{draft.squawk}</span>
+                  <button type="button" aria-label="Asignar transponder automáticamente" className="tm-req-ssr">REQ SSR</button>
+                  <button type="button" aria-label="PM" className="tm-pm">PM</button>
+                  <button type="button" aria-label="STRIPS" className="tm-strips">STRIPS</button>
+                  {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">Guardando…</span>}
                 </div>
               </article>;
             })}
