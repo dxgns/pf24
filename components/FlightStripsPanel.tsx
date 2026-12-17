@@ -346,8 +346,8 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-column tm-callsign">
                     <div className="tm-cell">{editField("callsign")}</div>
                     <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
-                    <div className="tm-cell tm-readback">{draft.sector_status.toUpperCase()} / {plan.control_position_code || "UNASSIGNED"}</div>
-                    <div className="tm-cell tm-last-cell"/>
+                    <div className="tm-cell tm-readback">{draft.sector_status.toUpperCase()}</div>
+                    <div className="tm-cell tm-readback tm-last-cell">{plan.control_position_code || "UNASSIGNED"}</div>
                   </div>
                   <div className="tm-column tm-arrival">
                     <div className="tm-cell">{editField("arrival_icao")}</div>
@@ -357,6 +357,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   </div>
                   <div className="tm-route-column">
                     <div className="tm-route">{editField("route")}</div>
+                    <div className="tm-route tm-route-empty"/>
                     <div className="tm-route tm-route-empty"/>
                     <div className="tm-remarks">{editField("remarks")}</div>
                   </div>
