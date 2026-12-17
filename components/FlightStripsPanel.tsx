@@ -320,7 +320,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const editField = (key: keyof EditValues, className = "") => <input aria-label={key} placeholder={key === "strip_notes" ? "Text" : undefined} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onBlur={() => flushPending(plan.id)} className={`strip-input tm-value-input ${className}`}/>;
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
-              return <article key={plan.id} className={\`flight-strip tm-strip \${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} \${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}\`}>
+              return <article key={plan.id} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
                 <div className="tm-titlebar">
                   <span>TRAFFIC MANAGER</span>
                   <div className="tm-title-meter" aria-hidden="true"><span/></div>
