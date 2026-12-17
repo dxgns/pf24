@@ -78,6 +78,15 @@ export default async function DashboardPage() {
 
           {canAccessATC && (
             <PortalCard
+              href="/flight-strips"
+              eyebrow="ATC Operations"
+              title="Flight Strips"
+              text="Tiras de progreso compartidas, edición de planes, coordinación de posiciones y avisos de relevo."
+            />
+          )}
+
+          {canAccessATC && (
+            <PortalCard
               href="/scope"
               eyebrow="PFScope Beta"
               title="PFScope"
