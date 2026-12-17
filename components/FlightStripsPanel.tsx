@@ -316,51 +316,49 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value, true)} className="strip-input">{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               return <article key={plan.id} className="flight-strip">
-                <div className="flex min-w-[850px] items-center justify-between border-b border-[#a99c80] bg-[#e9e2d0] px-2 py-1 font-mono text-[9px] font-bold tracking-wide text-[#514b40]">
-                  <span>TRAFFIC MANAGER</span><span>{String(plan.status).toUpperCase()}</span>
+                <div className="flex min-w-[852px] items-center border-b border-[#a99c80] bg-[#e9e2d0] px-1.5 py-[2px] font-mono text-[8px] font-bold tracking-wide text-[#514b40]">
+                  <span>TRAFFIC MANAGER</span>
                 </div>
-                <div className="grid min-w-[850px] grid-cols-[70px_72px_90px_90px_92px_minmax(436px,1fr)] items-stretch">
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">DESTINO</span>{editField("arrival_icao", "h-5")}
-                    <span className="strip-label">REGLAS</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}
-                    <span className="strip-label">XPDR ACTUAL</span>{editField("transponder", "h-5")}
+                <div className="grid min-w-[852px] grid-cols-[84px_64px_92px_96px_minmax(516px,1fr)] items-stretch">
+                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
+                    <span className="strip-label">DESTINO</span>{editField("arrival_icao", "h-[17px]")}
+                    <span className="strip-label">REGLAS DE VUELO</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}
+                    <span className="strip-label">TRANSPONDER ACTUAL</span>{editField("transponder", "h-[17px]")}
                   </div>
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">AERONAVE</span>{editField("aircraft_type", "h-5")}
-                    <span className="strip-label">ALTERNO</span><input aria-label="Alterno" className="strip-input h-5"/>
-                    <span className="strip-label">NIVEL</span>{editField("flight_level", "h-5")}
+                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
+                    <span className="strip-label">AERONAVE</span>{editField("aircraft_type", "h-[17px]")}
+                    <span className="strip-label">ALTERNO</span><input aria-label="Alterno" className="strip-input h-[17px]"/>
                   </div>
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">CALLSIGN</span>{editField("callsign", "h-5")}
+                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
+                    <span className="strip-label">CALLSIGN</span>{editField("callsign", "h-[17px]")}
                     <span className="strip-label">LECTURA CALLSIGN</span><span className="strip-secondary truncate">{plan.callsign}</span>
+                    <span className="strip-secondary truncate">{String(plan.status).toUpperCase()}</span>
                   </div>
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">DEP / RWY</span>{editField("departure_icao", "h-5")}{editField("assigned_runway", "h-5")}
+                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1 py-1">
+                    <span className="strip-label">ARRIBO</span><input aria-label="Arribo" className="strip-input h-[17px]"/>
+                    <span className="strip-label">TRANSPONDER ASIGNADO</span>{editField("squawk", "h-[17px]")}
+                    <span className="strip-label">ESTADO DE VUELO</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}
+                    <span className="strip-secondary truncate">{plan.control_position_code || "UNASSIGNED"}</span>
                   </div>
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">ARRIBO</span><input aria-label="Arribo" className="strip-input h-5"/>
-                    <span className="strip-label">XPDR ASIGNADO</span>{editField("squawk", "h-5")}
-                    <span className="strip-secondary truncate">{plan.control_position_code || "UNASSIGNED"} · {draft.sector_status}</span>
-                  </div>
-                  <div className="strip-cell !min-h-[82px] gap-1 px-1.5 py-1">
-                    <span className="strip-label">RUTA</span>{editField("route", "h-5 w-full")}
-                    <div className="grid min-w-0 grid-cols-2 gap-1">
-                      <div className="min-w-0"><span className="strip-label">RMK'S</span>{editField("remarks", "h-5 w-full")}</div>
-                      <div className="min-w-0"><span className="strip-label">METAR DEL DESTINO</span><span className="mono block truncate text-[9px]" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</span></div>
+                  <div className="strip-cell !min-h-[70px] gap-[2px] px-1.5 py-1">
+                    <span className="strip-label">RUTA</span>{editField("route", "h-[18px] w-full")}
+                    <div className="grid min-w-0 grid-cols-1 gap-[2px]">
+                      <div className="flex min-w-0 items-center gap-1"><span className="strip-label w-[32px] shrink-0">RMK'S</span>{editField("remarks", "h-[17px] min-w-0 flex-1")}</div>
+                      <div className="flex min-w-0 items-center gap-1"><span className="strip-label w-[72px] shrink-0">METAR DEST</span><span className="mono min-w-0 flex-1 truncate text-[9px]" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</span></div>
                     </div>
                   </div>
                 </div>
-                <div className="flex min-w-[850px] items-center gap-1 border-t border-[#c7b994] px-1.5 py-1 font-mono">
-                  <span className="strip-label">TEXTO</span>{editField("strip_notes", "h-6 w-[145px]")}
-                  <button type="button" className="strip-action h-6 px-2">SEND</button>
-                  <select aria-label="Procedimiento" defaultValue="WP" className="strip-input h-6 w-[54px]"><option>WP</option></select>
-                  <span className="strip-label">ALT</span><button type="button" className="strip-action h-6 px-1">↓</button><input aria-label="Altitud asignada" placeholder="000" className="strip-input h-6 w-[48px] text-center"/><button type="button" className="strip-action h-6 px-1">↑</button>
-                  <span className="strip-label">SPD</span><button type="button" className="strip-action h-6 px-1">↓</button><input aria-label="Velocidad asignada" placeholder="000" className="strip-input h-6 w-[46px] text-center"/><button type="button" className="strip-action h-6 px-1">↑</button>
-                  <button type="button" aria-label="Enviar asignaciones" className="strip-action h-6 px-2">✓</button>
-                  <button type="button" aria-label="Eliminar asignaciones" className="strip-action h-6 px-2">DEL</button>
-                  <button type="button" aria-label="Leer transponder" className="strip-action h-6 px-2">SQK</button>
-                  <button type="button" aria-label="Asignar transponder automáticamente" className="strip-action h-6 px-2">REQ SSR</button>
-                  {job?.error ? <span role="alert" className="text-[10px] text-red-800">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="text-[10px]">Guardando…</span>}
+                <div className="flex min-w-[852px] items-center gap-1 border-t border-[#c7b994] px-1 py-[3px] font-mono">
+                  <span className="strip-label">TEXTO LIBRE</span>{editField("strip_notes", "h-[19px] w-[100px]")}
+                  <button type="button" className="strip-action h-[19px] px-1.5">SEND</button>
+                  <span className="strip-label">PROCEDIMIENTO</span><select aria-label="Procedimiento" defaultValue="WP" className="strip-input h-[19px] w-[42px]"><option>WP</option></select>
+                  <span className="strip-label">ALT</span><button type="button" className="strip-action h-[19px] px-1">↓</button><input aria-label="Altitud asignada" placeholder="000" className="strip-input h-[19px] w-[42px] text-center"/><button type="button" className="strip-action h-[19px] px-1">↑</button>
+                  <span className="strip-label">SPD</span><button type="button" className="strip-action h-[19px] px-1">↓</button><input aria-label="Velocidad asignada" placeholder="000" className="strip-input h-[19px] w-[42px] text-center"/><button type="button" className="strip-action h-[19px] px-1">↑</button>
+                  <button type="button" aria-label="Enviar asignaciones" className="strip-action h-[19px] px-1.5">✓</button>
+                  <button type="button" aria-label="Eliminar asignaciones" className="strip-action h-[19px] px-1.5">DEL</button>
+                  <button type="button" aria-label="Leer transponder" className="strip-action h-[19px] px-1.5">SQK</button>
+                  <button type="button" aria-label="Asignar transponder automáticamente" className="strip-action h-[19px] px-1.5">REQ SSR</button>
+                  {job?.error ? <span role="alert" className="text-[9px] text-red-800">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="text-[9px]">Guardando…</span>}
                 </div>
               </article>;
             })}
