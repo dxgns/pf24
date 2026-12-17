@@ -29,6 +29,7 @@ type StripPatch = {
   sector_status: string;
   alternate?: string;
   cruise_speed?: string;
+  assigned_speed?: string;
 };
 
 async function requireAtc() {
@@ -107,6 +108,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   const sectorStatus = patch.sector_status.trim().toUpperCase();
   const alternate = patch.alternate?.trim().toUpperCase();
   const cruiseSpeed = patch.cruise_speed?.trim();
+  const assignedSpeed = patch.assigned_speed?.trim();
 
   if (!/^[A-Z0-9-]{2,12}$/.test(callsign)) return { ok: false, error: "Callsign inválido." };
   if (!/^[A-Z0-9]{2,8}$/.test(aircraft)) return { ok: false, error: "Tipo de aeronave inválido." };
@@ -118,6 +120,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (sectorStatus && !SECTOR_STATUSES.includes(sectorStatus)) return { ok: false, error: "Estado operativo inválido." };
   if (alternate && !/^[A-Z0-9]{4}$/.test(alternate)) return { ok: false, error: "El alterno debe ser un ICAO de cuatro caracteres." };
   if (cruiseSpeed && !/^\d{1,3}$/.test(cruiseSpeed)) return { ok: false, error: "La velocidad de crucero debe estar entre 0 y 999." };
+  if (assignedSpeed && !/^\d{1,3}$/.test(assignedSpeed)) return { ok: false, error: "La velocidad asignada debe estar entre 0 y 999." };
 
   const db = getSupabaseAdmin();
   const { data: existing, error: lookupError } = await db.from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
@@ -130,6 +133,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
     ...getFlightPlanExtraFieldsFromNotes(existing.notes),
     ...(patch.alternate === undefined ? {} : { alternate: alternate ?? "" }),
     ...(patch.cruise_speed === undefined ? {} : { cruiseSpeed: cruiseSpeed ?? "" }),
+    ...(patch.assigned_speed === undefined ? {} : { assignedSpeed: assignedSpeed ?? "" }),
   });
   const values = {
     callsign,
@@ -150,7 +154,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   };
   const fields = Object.fromEntries(Object.entries(values).filter(([key]) =>
     !changed || (key === "notes"
-      ? changed.some((field) => ["remarks", "alternate", "cruise_speed"].includes(field))
+      ? changed.some((field) => ["remarks", "alternate", "cruise_speed", "assigned_speed"].includes(field))
       : changed.includes(key as keyof StripPatch))
   ));
   const { data: saved, error } = await db.from("flight_plans").update({
