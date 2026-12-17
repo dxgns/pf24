@@ -61,40 +61,20 @@ export async function connectFlightStripPosition(rawPosition: string) {
   if (!ATC_POSITION_CODES.has(position)) return { ok: false, error: "Selecciona una posición ATC disponible en PF24." };
 
   const db = getSupabaseAdmin();
-  const { data: occupant, error: lookupError } = await db
-    .from("atc_sessions")
-    .select("controller_name")
-    .eq("position", position)
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
-  if (lookupError) return { ok: false, error: "No se pudo comprobar si la posición está libre." };
-  if (occupant && occupant.controller_name.trim().toLowerCase() !== controllerName.trim().toLowerCase()) {
-    return { ok: false, error: "Esa posición ya está ocupada por otro controlador." };
-  }
+  const { data: sessionId, error } = await db.rpc("connect_flight_strip_position", {
+    p_controller_name: controllerName,
+    p_position_code: position,
+    p_started_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false, error: "No se pudo conectar a la posición. Inténtalo de nuevo." };
+  if (!sessionId) return { ok: false, error: "Esa posición ya está ocupada por otro controlador." };
 
-  const connectedAt = new Date().toISOString();
-  const { error: releaseError } = await db
+  const { data: session, error: sessionError } = await db
     .from("atc_sessions")
-    .update({ is_active: false, ended_at: connectedAt })
-    .eq("controller_name", controllerName)
-    .eq("is_active", true);
-  if (releaseError) return { ok: false, error: "No se pudo cerrar tu conexión ATC anterior." };
-
-  const { data: session, error } = await db
-    .from("atc_sessions")
-    .insert({
-      controller_name: controllerName,
-      position,
-      started_at: connectedAt,
-      is_active: true,
-    })
     .select("id,position,controller_name,started_at,is_active")
+    .eq("id", sessionId)
     .single();
-  if (error) {
-    if (error.code === "23505") return { ok: false, error: "Esa posición acaba de ser ocupada por otro controlador." };
-    return { ok: false, error: "No se pudo conectar a la posición. Inténtalo de nuevo." };
-  }
+  if (sessionError || !session) return { ok: false, error: "La conexión se creó, pero no se pudo actualizar el panel." };
 
   revalidatePath("/flight-strips");
   return { ok: true, session };
