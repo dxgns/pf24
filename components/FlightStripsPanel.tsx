@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
+import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
+import { supabase } from "@/lib/supabase";
+import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
 
 type Plan = {
@@ -40,6 +42,8 @@ const statusLabel: Record<string, string> = {
   STUP: "STAND / START", PUSH: "PUSHBACK", TAXI_DEP: "TAXI DEP", DEP: "DEPARTURE",
   APP: "APPROACH", ARR: "ARRIVAL", TAXI_IN: "TAXI IN", PARKED: "PARKED",
 };
+const ATC_POSITION_OPTIONS = Object.entries(ATC_FREQUENCIES).sort(([left], [right]) => left.localeCompare(right));
+
 const makeDraft = (plan: Plan): EditValues => ({
   callsign: plan.callsign ?? "", aircraft_type: plan.aircraft_type ?? "", flight_rules: plan.flight_rules ?? "IFR",
   departure_icao: plan.departure_icao ?? "", arrival_icao: plan.arrival_icao ?? "", route: plan.route ?? "",
@@ -60,10 +64,16 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const [draft, setDraft] = useState<EditValues | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
+  const [selectedPosition, setSelectedPosition] = useState("");
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    let refreshTimer: number | undefined;
+    let refreshInProgress = false;
     const poll = async () => {
+      if (!alive || document.hidden || refreshInProgress) return;
+      refreshInProgress = true;
       try {
         const next = await loadFlightStripData();
         if (!alive) return;
@@ -73,13 +83,45 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
         setTransfers(next.transfers as Transfer[]);
       } catch (error) {
         console.error("Flight strips refresh failed:", error);
+      } finally {
+        refreshInProgress = false;
       }
     };
-    const timer = window.setInterval(() => { if (!document.hidden) void poll(); }, 5000);
+    const scheduleRefresh = () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = undefined;
+        void poll();
+      }, 100);
+    };
+    const channel = supabase
+      .channel("flight-strips-live-v1")
+      .on("postgres_changes", { event: "*", schema: "public", table: "flight_plans" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "atc_sessions" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "flight_strip_transfers" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "flight_strip_notifications" }, scheduleRefresh)
+      .subscribe((status) => {
+        if (!alive) return;
+        const isConnected = status === "SUBSCRIBED";
+        setRealtimeConnected(isConnected);
+        if (isConnected) void poll();
+      });
+    const timer = window.setInterval(() => { if (!document.hidden) void poll(); }, 15000);
     const onFocus = () => void poll();
     window.addEventListener("focus", onFocus);
-    return () => { alive = false; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.clearTimeout(refreshTimer);
+      window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
+    };
   }, []);
+
+  const controllerKey = initialData.controllerName.trim().toLowerCase();
+  const connectedPosition = [...positions].reverse().find((session) =>
+    session.controller_name.trim().toLowerCase() === controllerKey
+  )?.position ?? "";
 
   const filtered = useMemo(() => plans.filter((plan) => {
     const positionMatch = filter === "ALL" || (filter === "UNASSIGNED" ? !plan.control_position_code : plan.control_position_code === filter);
@@ -112,6 +154,27 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, control_position_code: position } : item));
     setMessage(`${plan.callsign}: strip entregado a ${position}.`);
   });
+  const connectPosition = () => {
+    if (!selectedPosition) return;
+    startTransition(async () => {
+      setMessage("");
+      const result = await connectFlightStripPosition(selectedPosition);
+      if (!result.ok) { setMessage(result.error ?? "No se pudo conectar a la posición."); return; }
+      const session = result.session as Position;
+      setPositions((current) => [
+        ...current.filter((item) => item.controller_name.trim().toLowerCase() !== controllerKey),
+        session,
+      ]);
+      setSelectedPosition("");
+      setMessage(`Conectado a ${session.position}.`);
+    });
+  };
+  const disconnectPosition = () => startTransition(async () => {
+    const result = await disconnectFlightStripPosition();
+    if (!result.ok) { setMessage(result.error ?? "No se pudo desconectar la posición."); return; }
+    setPositions((current) => current.filter((item) => item.controller_name.trim().toLowerCase() !== controllerKey));
+    setMessage("Posición ATC desconectada.");
+  });
   const dismissNotice = (notice: Notice) => startTransition(async () => {
     const result = await markFlightStripNotificationRead(notice.id);
     if (result.ok) setNotifications((current) => current.filter((item) => item.id !== notice.id));
@@ -121,7 +184,25 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     <section className="section-container max-w-[1500px]">
       <header className="panel mb-5 flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:p-7">
         <div><p className="mono text-xs uppercase tracking-[0.25em] text-sky-300/70">PF24 · CONTROL OPERACIONAL</p><h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Flight Progress Strips</h1><p className="mt-2 text-sm text-slate-400">Planes compartidos con PFPilot · independiente de PFScope</p></div>
-        <a href="/dashboard" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-300 hover:border-sky-400 hover:text-sky-300">← Dashboard</a>
+        <div className="flex flex-wrap items-center gap-2">
+          {connectedPosition ? (
+            <div className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2">
+              <span className="mono block text-[9px] tracking-widest text-emerald-300/80">EN POSICIÓN</span>
+              <strong className="mono text-sm text-emerald-100">{connectedPosition}</strong>
+            </div>
+          ) : (
+            <select aria-label="Seleccionar posición ATC" value={selectedPosition} onChange={(event) => setSelectedPosition(event.target.value)} className="input-control h-10 max-w-[260px] rounded-lg px-3 text-sm">
+              <option value="">Selecciona posición ATC</option>
+              {ATC_POSITION_OPTIONS.map(([position, frequency]) => <option key={position} value={position}>{position} · {frequency}</option>)}
+            </select>
+          )}
+          {connectedPosition ? (
+            <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200 hover:bg-red-300/20 disabled:opacity-50">Desconectar</button>
+          ) : (
+            <button type="button" onClick={connectPosition} disabled={pending || !selectedPosition} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20 disabled:opacity-50">Conectar</button>
+          )}
+          <a href="/dashboard" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-300 hover:border-sky-400 hover:text-sky-300">← Dashboard</a>
+        </div>
       </header>
 
       {notifications.length > 0 && <section aria-live="polite" className="mb-5 space-y-2">
@@ -141,7 +222,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 
       <section className="panel overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2"><span className="rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 mono text-[10px] text-emerald-300">SINCRONIZADO · 5S</span><span className="text-xs text-slate-400">{filtered.length} strips visibles · {positions.length} posiciones online</span></div>
+          <div className="flex flex-wrap items-center gap-2"><span className={`rounded-lg border px-2 py-1 mono text-[10px] ${realtimeConnected ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-300" : "border-amber-300/20 bg-amber-300/10 text-amber-200"}`}>{realtimeConnected ? "TIEMPO REAL" : "REINTENTO · 15S"}</span><span className="text-xs text-slate-400">{filtered.length} strips visibles · {positions.length} posiciones online</span></div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input aria-label="Buscar vuelo" placeholder="Callsign o aeropuerto" value={search} onChange={(event) => setSearch(event.target.value)} className="input-control h-10 rounded-lg px-3 text-sm"/>
             <select aria-label="Filtrar por posición" value={filter} onChange={(event) => setFilter(event.target.value)} className="input-control h-10 rounded-lg px-3 text-sm">
