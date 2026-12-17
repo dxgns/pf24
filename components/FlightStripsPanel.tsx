@@ -51,6 +51,7 @@ const makeDraft = (plan: Plan): EditValues => ({
 
 export default function FlightStripsPanel({ initialData }: { initialData: { plans: Plan[]; positions: Position[]; notifications: Notice[]; transfers: Transfer[]; controllerName: string } }) {
   const [plans, setPlans] = useState(initialData.plans);
+  const [destinationMetars, setDestinationMetars] = useState<Record<string, string>>({});
   const [positions, setPositions] = useState(initialData.positions);
   const [notifications, setNotifications] = useState(initialData.notifications);
   const [transfers, setTransfers] = useState(initialData.transfers);
@@ -126,6 +127,29 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
       void supabase.removeChannel(channel);
     };
   }, []);
+
+  const destinationStationsKey = useMemo(
+    () => Array.from(new Set(plans.map((plan) => plan.arrival_icao.trim().toUpperCase()).filter(Boolean))).sort().join(","),
+    [plans],
+  );
+
+  useEffect(() => {
+    if (!destinationStationsKey) return;
+    let active = true;
+    const stations = destinationStationsKey.split(",");
+    void Promise.all(stations.map(async (station) => {
+      try {
+        const response = await fetch(`/api/scope/metar?station=${encodeURIComponent(station)}`, { cache: "no-store" });
+        const data = await response.json() as { raw?: string | null };
+        return [station, response.ok && data.raw ? data.raw : "METAR NO DISPONIBLE"] as const;
+      } catch {
+        return [station, "METAR NO DISPONIBLE"] as const;
+      }
+    })).then((entries) => {
+      if (active) setDestinationMetars((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    });
+    return () => { active = false; };
+  }, [destinationStationsKey]);
 
   const controllerKey = initialData.controllerName.trim().toLowerCase();
   const connectedPosition = [...positions].reverse().find((session) =>
@@ -294,17 +318,18 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               return <article key={plan.id} className="flight-strip">
                 <div className="grid min-w-[1160px] grid-cols-[130px_100px_106px_minmax(420px,1fr)_100px_96px_130px] items-stretch">
                   <div className="strip-cell"><span className="strip-label">CALLSIGN</span>{editField("callsign", "strip-primary")}<span className="strip-secondary">{String(plan.status).toUpperCase()}</span></div>
-                  <div className="strip-cell"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}<span className="strip-label">IFR / VFR</span>{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
+                  <div className="strip-cell"><span className="strip-label">AIRCRAFT</span>{editField("aircraft_type")}{editSelect("flight_rules", ["IFR", "VFR", "YFR", "ZFR"])}</div>
                   <div className="strip-cell"><span className="strip-label">DEP / RWY</span>{editField("departure_icao")}{editField("assigned_runway")}</div>
-                  <div className="strip-cell"><span className="strip-label">ROUTE / DESTINATION</span>{editField("route", "w-full")}<div className="flex items-center gap-1"><span className="strip-secondary">DEST</span>{editField("arrival_icao", "w-[74px]")}<span className="strip-secondary">CLR</span>{editField("cleared_route", "min-w-0 flex-1")}</div></div>
+                  <div className="strip-cell"><span className="strip-label">ROUTE / DESTINATION</span>{editField("route", "w-full")}<div className="flex items-center gap-1"><span className="strip-secondary">DEST</span>{editField("arrival_icao", "w-[74px]")}<span className="strip-secondary">CLR</span>{editField("cleared_route", "min-w-0 flex-1")}</div><span className="strip-secondary truncate" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "METAR del destino"}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando METAR…"}</span></div>
                   <div className="strip-cell"><span className="strip-label">LEVEL</span>{editField("flight_level")}<span className="strip-secondary">CLR</span>{editField("cleared_level")}</div>
                   <div className="strip-cell"><span className="strip-label">SQUAWK</span>{editField("squawk")}<span className="strip-secondary">XPDR</span></div>
                   <div className="strip-cell"><span className="strip-label">SECTOR / CONTROL</span>{editSelect("sector_status", ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"])}<span className="strip-secondary">{plan.control_position_code || "UNASSIGNED"}</span></div>
                 </div>
                 <div className="flex min-w-[1160px] items-center gap-2 border-t border-[#c7b994] px-2 py-1.5">
-                  <span className="strip-notes-label">RMK</span>{editField("remarks", "h-8 min-w-[180px] flex-1")}
-                  {editField("strip_notes", "h-8 w-[153px]")}
-                  {editField("transponder", "h-8 w-[74px]")}
+                  <span className="strip-notes-label">RMK</span>{editField("remarks", "h-8 min-w-[180px] flex-[3]")}
+                  <span className="strip-notes-label">TEXT</span>{editField("strip_notes", "h-8 w-[150px]")}
+                  <span className="strip-label whitespace-nowrap">METAR DEST</span><span className="mono min-w-0 flex-[2] truncate text-[10px]" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</span>
+                  <span className="strip-label">XPDR</span>{editField("transponder", "h-8 w-[74px]")}
                   {job?.error ? <span role="alert" className="text-xs text-red-800">{job.error} <button type="button" className="strip-action" onClick={() => {
                     const failed = jobs.current.get(plan.id);
                     if (failed) void flush(plan.id, failed);
