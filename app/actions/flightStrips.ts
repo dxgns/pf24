@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 const ACTIVE_STATUSES = ["PENDING", "APPROVED", "ACTIVE"];
 const FLIGHT_RULES = ["IFR", "VFR", "YFR", "ZFR"];
 const SECTOR_STATUSES = ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"];
-const ATC_POSITION_CODES = new Set(Object.keys(ATC_FREQUENCIES).map((position) => position.toUpperCase()));
+const ATC_POSITION_CODES = new Set([...Object.keys(ATC_FREQUENCIES), "PF24_CTR"].map((position) => position.toUpperCase()));
 
 type StripPatch = {
   callsign: string;
