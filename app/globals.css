@@ -360,3 +360,9 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-squawk-value { display: inline-block; flex: 0 0 48px; height: 19px; border-left: 1px solid #777; }
 .tm-actions .tm-req-ssr { width: 62px; }
 .tm-error, .tm-saving { flex-shrink: 0; padding: 0 4px; color: #fff; font: 9px Arial, sans-serif; }
+
+/* Strip controls share the compact uppercase Aurora typography. */
+.tm-strip, .tm-strip * { font-family: Arial, Tahoma, sans-serif !important; font-size: 12px !important; text-transform: uppercase; }
+.tm-sector-handoff select { width: calc(100% + 4px); margin-left: -2px; height: 18px; font-size: 11px !important; }
+.tm-actions .tm-ssr-input { flex: 0 0 46px; width: 46px; min-width: 46px; background: #444; border-left: 1px solid #777; }
+.tm-arrival { grid-template-rows: 19px 19px 16px 16px !important; }
