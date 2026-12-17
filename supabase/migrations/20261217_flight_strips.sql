@@ -55,8 +55,10 @@ security definer
 set search_path = public
 as $$
 declare
-  tower_position text;
-  tower_controller text;
+  source_position text;
+  target_position text;
+  target_controller text;
+  target_positions text[] := '{}';
 begin
   if tg_op = 'INSERT' then
     if new.is_active is distinct from true then return new; end if;
@@ -64,34 +66,59 @@ begin
     if new.is_active is distinct from true or old.is_active is true then return new; end if;
   end if;
 
-  if upper(new.position) !~ '^[A-Z0-9]{4}_GND$' then return new; end if;
-
-  tower_position := regexp_replace(upper(new.position), '_GND$', '_TWR');
-  select controller_name into tower_controller
-  from public.atc_sessions
-  where upper(position) = tower_position and is_active = true
-  order by started_at desc
-  limit 1;
-
-  if tower_controller is not null then
-    insert into public.flight_strip_notifications(
-      event_type, target_position, target_controller, source_id, payload
-    ) values (
-      'ground_position_opened', tower_position, tower_controller, new.id::text,
-      jsonb_build_object(
-        'ground_position', upper(new.position),
-        'tower_position', tower_position,
-        'ground_controller', new.controller_name,
-        'connected_at', new.started_at
-      )
-    ) on conflict do nothing;
+  source_position := upper(trim(new.position));
+  if source_position ~ '^[A-Z0-9]{4}_DEL$' then
+    target_positions := array[regexp_replace(source_position, '_DEL$', '_GND')];
+  elsif source_position ~ '^[A-Z0-9]{4}_GND$' then
+    target_positions := array[regexp_replace(source_position, '_GND$', '_TWR')];
+  elsif source_position ~ '^[A-Z0-9]{4}_TWR$' then
+    target_positions := array[
+      regexp_replace(source_position, '_TWR$', '_GND'),
+      regexp_replace(source_position, '_TWR$', '_APP')
+    ];
+  elsif source_position ~ '^[A-Z0-9]{4}_APP$' then
+    target_positions := array[
+      regexp_replace(source_position, '_APP$', '_TWR'),
+      'PF24_CTR'
+    ];
+  elsif source_position = 'PF24_CTR' then
+    select coalesce(array_agg(distinct upper(position)), '{}')
+    into target_positions
+    from public.atc_sessions
+    where is_active = true and upper(position) ~ '^[A-Z0-9]{4}_APP$';
+  else
+    return new;
   end if;
+
+  foreach target_position in array target_positions loop
+    for target_controller in
+      select distinct controller_name
+      from public.atc_sessions
+      where upper(position) = target_position and is_active = true
+    loop
+      insert into public.flight_strip_notifications(
+        event_type, target_position, target_controller, source_id, payload
+      ) values (
+        'sector_handoff_available',
+        target_position,
+        target_controller,
+        new.id::text || ':' || target_position,
+        jsonb_build_object(
+          'source_position', source_position,
+          'source_controller', new.controller_name,
+          'target_position', target_position,
+          'connected_at', new.started_at
+        )
+      ) on conflict do nothing;
+    end loop;
+  end loop;
   return new;
 end;
 $$;
 
 drop trigger if exists atc_ground_login_notification on public.atc_sessions;
-create trigger atc_ground_login_notification
+drop trigger if exists atc_adjacent_sector_notification on public.atc_sessions;
+create trigger atc_adjacent_sector_notification
 after insert or update of is_active, position on public.atc_sessions
 for each row execute function public.notify_ground_controller_login();
 
