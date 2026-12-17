@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-import { setVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
+import { getFlightPlanExtraFieldsFromNotes, setFlightPlanExtraFieldsInNotes, setVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { revalidatePath } from "next/cache";
 
@@ -27,6 +27,8 @@ type StripPatch = {
   squawk: string;
   strip_notes: string;
   sector_status: string;
+  alternate?: string;
+  cruise_speed?: string;
 };
 
 async function requireAtc() {
@@ -103,6 +105,8 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   const level = patch.flight_level.trim().toUpperCase();
   const transponder = patch.transponder.trim();
   const sectorStatus = patch.sector_status.trim().toUpperCase();
+  const alternate = patch.alternate?.trim().toUpperCase();
+  const cruiseSpeed = patch.cruise_speed?.trim();
 
   if (!/^[A-Z0-9-]{2,12}$/.test(callsign)) return { ok: false, error: "Callsign inválido." };
   if (!/^[A-Z0-9]{2,8}$/.test(aircraft)) return { ok: false, error: "Tipo de aeronave inválido." };
@@ -112,6 +116,8 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (!/^\d{1,3}$/.test(level.replace(/^FL/i, ""))) return { ok: false, error: "El nivel debe usar un nivel de vuelo válido." };
   if (!/^[0-7]{4}$/.test(transponder)) return { ok: false, error: "El transponder debe tener cuatro dígitos entre 0 y 7." };
   if (sectorStatus && !SECTOR_STATUSES.includes(sectorStatus)) return { ok: false, error: "Estado operativo inválido." };
+  if (alternate && !/^[A-Z0-9]{4}$/.test(alternate)) return { ok: false, error: "El alterno debe ser un ICAO de cuatro caracteres." };
+  if (cruiseSpeed && !/^\\d{1,3}$/.test(cruiseSpeed)) return { ok: false, error: "La velocidad de crucero debe estar entre 0 y 999." };
 
   const db = getSupabaseAdmin();
   const { data: existing, error: lookupError } = await db.from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
@@ -119,7 +125,12 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   const { data: duplicate } = await db.from("flight_plans").select("id").eq("callsign", callsign).neq("id", id).neq("status", "FINISHED").maybeSingle();
   if (duplicate) return { ok: false, error: "Ese callsign ya pertenece a otro vuelo activo." };
 
-  const notes = setVisibleFlightPlanNotes(existing.notes, patch.remarks);
+  const visibleNotes = setVisibleFlightPlanNotes(existing.notes, patch.remarks);
+  const notes = setFlightPlanExtraFieldsInNotes(visibleNotes, {
+    ...getFlightPlanExtraFieldsFromNotes(existing.notes),
+    ...(patch.alternate === undefined ? {} : { alternate: alternate ?? "" }),
+    ...(patch.cruise_speed === undefined ? {} : { cruiseSpeed: cruiseSpeed ?? "" }),
+  });
   const values = {
     callsign,
     aircraft_type: aircraft,
@@ -138,7 +149,9 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
     sector_status: sectorStatus || "STUP",
   };
   const fields = Object.fromEntries(Object.entries(values).filter(([key]) =>
-    !changed || changed.includes((key === "notes" ? "remarks" : key) as keyof StripPatch)
+    !changed || (key === "notes"
+      ? changed.some((field) => ["remarks", "alternate", "cruise_speed"].includes(field))
+      : changed.includes(key as keyof StripPatch))
   ));
   const { data: saved, error } = await db.from("flight_plans").update({
     ...fields,
