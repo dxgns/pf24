@@ -117,7 +117,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (!/^[0-7]{4}$/.test(transponder)) return { ok: false, error: "El transponder debe tener cuatro dígitos entre 0 y 7." };
   if (sectorStatus && !SECTOR_STATUSES.includes(sectorStatus)) return { ok: false, error: "Estado operativo inválido." };
   if (alternate && !/^[A-Z0-9]{4}$/.test(alternate)) return { ok: false, error: "El alterno debe ser un ICAO de cuatro caracteres." };
-  if (cruiseSpeed && !/^\\d{1,3}$/.test(cruiseSpeed)) return { ok: false, error: "La velocidad de crucero debe estar entre 0 y 999." };
+  if (cruiseSpeed && !/^\d{1,3}$/.test(cruiseSpeed)) return { ok: false, error: "La velocidad de crucero debe estar entre 0 y 999." };
 
   const db = getSupabaseAdmin();
   const { data: existing, error: lookupError } = await db.from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
