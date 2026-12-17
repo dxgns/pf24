@@ -214,32 +214,6 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   color: #fff;
   font: 12px Arial, Tahoma, sans-serif;
 }
-.tm-title-meter {
-  display: flex;
-  align-items: center;
-  width: 98px;
-  height: 13px;
-  margin-left: auto;
-  border: 1px solid #414141;
-  background: #626262;
-  padding: 1px;
-}
-.tm-title-meter span { width: 94%; height: 100%; border-right: 1px solid #aaa; background: #727272; }
-.tm-window-buttons { display: flex; align-items: center; gap: 5px; margin-left: 36px; }
-.tm-window-buttons button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid #333;
-  border-radius: 50%;
-  background: #efefef;
-  padding: 0;
-  color: #222;
-  font: 700 11px Arial, sans-serif;
-  line-height: 1;
-}
 .tm-flight-grid {
   display: grid;
   grid-template-columns: 90px 64px 122px 70px minmax(524px, 1fr);
@@ -381,6 +355,4 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-actions .tm-squawk-button { width: 45px; background: #555; }
 .tm-squawk-value { display: inline-block; flex: 0 0 48px; height: 19px; border-left: 1px solid #777; }
 .tm-actions .tm-req-ssr { width: 62px; }
-.tm-actions .tm-pm { width: 53px; }
-.tm-actions .tm-strips { width: 63px; }
 .tm-error, .tm-saving { flex-shrink: 0; padding: 0 4px; color: #fff; font: 9px Arial, sans-serif; }
