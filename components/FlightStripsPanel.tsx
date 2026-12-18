@@ -339,6 +339,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell">{plan.callsign}</div>
                     <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
                     <div className="tm-cell tm-sector-handoff">
+                      <span>STS</span>
                       {editSelect("sector_status", ["STUP","PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"])}
                       <select aria-label={`Posición de control ${plan.callsign}`} className="tm-position-select" value={plan.control_position_code || ""} onChange={(event) => { if (event.target.value) handoff(plan, event.target.value); }}>
                         <option value="">—</option>
