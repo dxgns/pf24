@@ -20,6 +20,7 @@ const AIRPORT_NAMES: Record<string, string> = {
   LCLK: "Larnaca", LCPH: "Paphos", LCRA: "Akrotiri", MDPC: "Punta Cana", MDST: "Santiago",
   MDAB: "Arroyo Barril", MDCR: "Cabo Rojo", MTCA: "Les Cayes", GCLP: "Gran Canaria",
   LEMH: "Menorca", EGKK: "Gatwick", EGHI: "Southampton", EFKT: "Kittilä",
+  PAFA: "Fairbanks", LPMA: "Madeira", EGLC: "London City", EGHC: "Land's End", EGFF: "Cardiff",
 };
 const FACILITY_INFO: Record<FacilityCode, string> = { DEL: "AUTORIZACIONES/DELIVERY", GND: "SUPERFICIE/GROUND", TWR: "TORRE/TOWER", APP: "APROXIMACION/APPROACH", CTR: "CENTRO/CENTER" };
 const FACILITY_LABELS: Array<{ value: FacilityCode; label: string }> = [
@@ -45,6 +46,12 @@ const RUNWAYS: Array<{ airport: string; runway: string }> = [
   { airport: "MDCR", runway: "12" }, { airport: "MDCR", runway: "30" }, { airport: "MDPC", runway: "26" }, { airport: "MDPC", runway: "27" },
   { airport: "MDPC", runway: "08" }, { airport: "MDPC", runway: "09" }, { airport: "MDST", runway: "11" }, { airport: "MDST", runway: "29" },
   { airport: "MTCA", runway: "26" }, { airport: "MTCA", runway: "08" },
+  { airport: "PAFA", runway: "02L" }, { airport: "PAFA", runway: "20R" }, { airport: "PAFA", runway: "02R" }, { airport: "PAFA", runway: "20L" },
+  { airport: "LPMA", runway: "05" }, { airport: "LPMA", runway: "23" },
+  { airport: "EGLC", runway: "09" }, { airport: "EGLC", runway: "27" },
+  { airport: "EGHC", runway: "02" }, { airport: "EGHC", runway: "20" }, { airport: "EGHC", runway: "07" }, { airport: "EGHC", runway: "25" },
+  { airport: "EGHC", runway: "11" }, { airport: "EGHC", runway: "29" }, { airport: "EGHC", runway: "16" }, { airport: "EGHC", runway: "34" },
+  { airport: "EGFF", runway: "12" }, { airport: "EGFF", runway: "30" },
 ];
 const DEFAULT_RUNWAY_STATE: RunwayState = Object.fromEntries(RUNWAYS.map(({ airport, runway }) => [`${airport}-${runway}`, { active: false, dep: false, arr: false }]));
 
