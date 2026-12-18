@@ -366,7 +366,7 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-strip, .tm-strip * { font-family: Arial, Tahoma, sans-serif !important; font-size: 12px !important; text-transform: uppercase; }
 .tm-sector-handoff select { width: calc(100% + 4px); margin-left: -2px; height: 18px; font-size: 11px !important; }
 .tm-actions .tm-ssr-input { flex: 0 0 46px; width: 46px; min-width: 46px; background: #444; border-left: 1px solid #777; }
-.tm-arrival { grid-template-rows: 19px 19px 16px 16px !important; }
+.tm-arrival { grid-template-rows: 19px 19px 32px !important; }
 
 
 /* D3 presents controller-assigned altitude and speed on separate lines. */
@@ -384,3 +384,25 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 
 .tm-actions .tm-assignment-select { appearance: auto; background: #555; padding: 0 2px; color: #fff; }
 .tm-actions .tm-assignment-select option { background: #444; color: #fff; }
+
+/* Keep the two-line D3 assigned ALT/SPD readout fully visible. */
+.tm-arrival .tm-d3-readout {
+  min-height: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 13px;
+}
+.tm-arrival .tm-d3-readout span {
+  min-height: 12px;
+  height: 12px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+.tm-sector-handoff .tm-position-select {
+  appearance: auto;
+  height: 18px;
+  background: #3d3d3d;
+  font: 11px Arial, Tahoma, sans-serif;
+}
