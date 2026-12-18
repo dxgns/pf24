@@ -30,6 +30,7 @@ type StripPatch = {
   alternate?: string;
   cruise_speed?: string;
   assigned_speed?: string;
+  wp?: string;
 };
 
 async function requireAtc() {
@@ -99,7 +100,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   const { controllerName } = await requireAtc();
   const allowed = new Set<keyof StripPatch>([
     "flight_rules", "flight_level", "alternate", "sector_status",
-    "squawk", "strip_notes", "cleared_level", "assigned_speed",
+    "squawk", "strip_notes", "cleared_level", "assigned_speed", "wp",
   ]);
   const requested = Array.from(new Set(changed ?? []));
   if (!requested.length || requested.some((key) => !allowed.has(key))) {
@@ -151,12 +152,20 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   }
   if (requested.includes("cleared_level")) {
     const value = patch.cleared_level.trim().toUpperCase().replace(/^FL/i, "");
-    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "ALT debe ser un nivel de vuelo válido." };
+    const allowedLevels = ["005","010","015","020","025","030","035","040","045","050","060","070","080","090","100","110","120","130","140","150","160","170","180","190","200"];
+    if (value && !allowedLevels.includes(value.padStart(3, "0"))) return { ok: false, error: "Selecciona un nivel ALT permitido." };
     values.cleared_level = value ? value.padStart(3, "0") : null;
+  }
+  if (requested.includes("wp")) {
+    const value = (patch.wp ?? "").trim().toUpperCase().slice(0, 30);
+    const extras = getFlightPlanExtraFieldsFromNotes(notes);
+    notes = setFlightPlanExtraFieldsInNotes(notes, { ...extras, wp: value });
+    values.notes = notes;
   }
   if (requested.includes("assigned_speed")) {
     const value = (patch.assigned_speed ?? "").trim();
-    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "SPD debe estar entre 0 y 999." };
+    const allowedSpeeds = ["50","55","60","65","70","75","80","85","90","95","100","110","120","130","140","150","160","170","180","190","200","210","220","230","240","250"];
+    if (value && !allowedSpeeds.includes(value)) return { ok: false, error: "Selecciona una velocidad SPD permitida." };
     const extras = getFlightPlanExtraFieldsFromNotes(notes);
     notes = setFlightPlanExtraFieldsInNotes(notes, { ...extras, assignedSpeed: value });
     values.notes = notes;
