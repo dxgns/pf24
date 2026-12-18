@@ -21,6 +21,11 @@ const AIRPORTS: Record<string, { es: string; en: string }> = {
   LEMH: { es: "Aeropuerto de Menorca", en: "Menorca Airport" },
   GCLP: { es: "Aeropuerto de Gran Canaria", en: "Gran Canaria Airport" },
   EFKT: { es: "Aeropuerto de Kittilä", en: "Kittilä Airport" },
+  PAFA: { es: "Aeropuerto Internacional de Fairbanks", en: "Fairbanks International Airport" },
+  LPMA: { es: "Aeropuerto de Madeira", en: "Madeira Airport" },
+  EGLC: { es: "Aeropuerto de la Ciudad de Londres", en: "London City Airport" },
+  EGHC: { es: "Aeropuerto de Land's End", en: "Land's End Airport" },
+  EGFF: { es: "Aeropuerto de Cardiff", en: "Cardiff Airport" },
 };
 
 export type AtisSpeechData = {

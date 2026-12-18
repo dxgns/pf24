@@ -8,11 +8,15 @@ const ATIS_AIRPORTS = new Set([
   "MDST",
   "LCLK",
   "LCPH",
-  "EGKK",
-  "EGHI",
   "LEMH",
   "GCLP",
+  "EGKK",
   "EFKT",
+  "PAFA",
+  "LPMA",
+  "EGLC",
+  "EGHC",
+  "EGFF",
 ]);
 
 type PublishedAtis = { airport_icao: string; created_by: string | null; created_at: string };
