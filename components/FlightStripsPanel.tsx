@@ -36,7 +36,7 @@ type EditValues = {
   callsign: string; aircraft_type: string; flight_rules: string; departure_icao: string; arrival_icao: string;
   route: string; flight_level: string; transponder: string; remarks: string; assigned_runway: string;
   cleared_route: string; cleared_level: string; squawk: string; strip_notes: string; sector_status: string;
-  alternate: string; cruise_speed: string; assigned_speed: string;
+  alternate: string; cruise_speed: string; assigned_speed: string; wp: string;
 };
 
 const ATC_POSITION_OPTIONS = Object.entries({ ...ATC_FREQUENCIES, PF24_CTR: "---.---" }).sort(([left], [right]) => left.localeCompare(right));
@@ -50,7 +50,7 @@ const makeDraft = (plan: Plan): EditValues => {
     assigned_runway: plan.assigned_runway ?? "", cleared_route: plan.cleared_route ?? plan.route ?? "",
     cleared_level: plan.cleared_level ?? "", squawk: plan.squawk ?? "",
     strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status || "STUP",
-    alternate: extra.alternate, cruise_speed: extra.cruiseSpeed, assigned_speed: extra.assignedSpeed ?? "",
+    alternate: extra.alternate, cruise_speed: extra.cruiseSpeed, assigned_speed: extra.assignedSpeed ?? "", wp: extra.wp ?? "",
   };
 };
 
@@ -365,17 +365,17 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <div className="tm-metar" title={destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? ""}>{destinationMetars[draft.arrival_icao.trim().toUpperCase()] ?? "Cargando…"}</div>
                 </div>
                 <div className="tm-actions">
-                  <input aria-label="Procedimiento WP" value={draft.strip_notes} onChange={(event) => update(plan, "strip_notes", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); flushPending(plan.id); } }} className="tm-procedure" placeholder="WP"/>
-                  <button type="button" className="tm-select-arrow" aria-label="Seleccionar procedimiento">▾</button>
+                  <span className="tm-action-label tm-wp-label">WP</span>
+                  <input aria-label="Procedimiento WP" value={draft.wp} onChange={(event) => update(plan, "wp", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); flushPending(plan.id); } }} className="tm-procedure"/>
                   <span className="tm-action-label">ALT</span>
-                  <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => update(plan, "cleared_level", String(Math.max(0, Number(draft.cleared_level || 0) - 10)))}>↓</button>
-                  <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => update(plan, "cleared_level", String(Math.min(600, Number(draft.cleared_level || 0) + 10)))}>↑</button>
-                  <input aria-label="Altitud asignada" value={draft.cleared_level} onChange={(event) => update(plan, "cleared_level", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); flushPending(plan.id); } }} className="tm-assignment"/>
+                  <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => { const values = ["005","010","015","020","025","030","035","040","045","050","060","070","080","090","100","110","120","130","140","150","160","170","180","190","200"]; const index = values.indexOf(draft.cleared_level); const next = index < 0 ? 24 : Math.max(0, Math.min(values.length - 1, index - 1)); update(plan, "cleared_level", values[next]); }}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => { const values = ["005","010","015","020","025","030","035","040","045","050","060","070","080","090","100","110","120","130","140","150","160","170","180","190","200"]; const index = values.indexOf(draft.cleared_level); const next = index < 0 ? 0 : Math.max(0, Math.min(values.length - 1, index + 1)); update(plan, "cleared_level", values[next]); }}>↑</button>
+                  <select aria-label="Altitud asignada" value={draft.cleared_level} onChange={(event) => update(plan, "cleared_level", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") flushPending(plan.id); }} className="tm-assignment tm-assignment-select"><option value=""></option>{["005","010","015","020","025","030","035","040","045","050","060","070","080","090","100","110","120","130","140","150","160","170","180","190","200"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
                   <button type="button" className="tm-select-arrow" aria-label="Opciones de altitud">▾</button>
                   <span className="tm-action-label">SPD</span>
-                  <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => update(plan, "assigned_speed", String(Math.max(0, Number(draft.assigned_speed || 0) - 10)))}>↓</button>
-                  <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => update(plan, "assigned_speed", String(Math.min(999, Number(draft.assigned_speed || 0) + 10)))}>↑</button>
-                  <input aria-label="Velocidad asignada" value={draft.assigned_speed} onChange={(event) => update(plan, "assigned_speed", event.target.value)} className="tm-assignment"/>
+                  <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => { const values = ["50","55","60","65","70","75","80","85","90","95","100","110","120","130","140","150","160","170","180","190","200","210","220","230","240","250"]; const index = values.indexOf(draft.assigned_speed); const next = index < 0 ? 25 : Math.max(0, Math.min(values.length - 1, index - 1)); update(plan, "assigned_speed", values[next]); }}>↓</button>
+                  <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => { const values = ["50","55","60","65","70","75","80","85","90","95","100","110","120","130","140","150","160","170","180","190","200","210","220","230","240","250"]; const index = values.indexOf(draft.assigned_speed); const next = index < 0 ? 0 : Math.max(0, Math.min(values.length - 1, index + 1)); update(plan, "assigned_speed", values[next]); }}>↑</button>
+                  <select aria-label="Velocidad asignada" value={draft.assigned_speed} onChange={(event) => update(plan, "assigned_speed", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") flushPending(plan.id); }} className="tm-assignment tm-assignment-select"><option value=""></option>{["50","55","60","65","70","75","80","85","90","95","100","110","120","130","140","150","160","170","180","190","200","210","220","230","240","250"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
                   <button type="button" className="tm-select-arrow" aria-label="Opciones de velocidad">▾</button>
                   <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => flushPending(plan.id)}>✓</button>
                   <button type="button" aria-label="Reiniciar vuelo" className="tm-delete" disabled={pending} onClick={() => startTransition(async () => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); const result = await resetFlightStripAssignments(plan.id); if (!result.ok) { setMessage(result.error ?? "No se pudo reiniciar el vuelo."); return; } setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); setPlans(current => current.map(item => item.id === plan.id ? { ...item, squawk: null, strip_notes: null, cleared_level: null, sector_status: "STUP" } : item)); setSsrInputs(current => ({ ...current, [plan.id]: "" })); setMessage(`${plan.callsign}: strip reiniciada.`); })}>DEL</button>
