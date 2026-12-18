@@ -43,11 +43,11 @@ const BOT_AIRPORTS = [
   { number: 5, airport: "LEMH" },
   { number: 6, airport: "GCLP" },
   { number: 7, airport: "EGKK" },
-  // Slot 08 is intentionally unused; ATIS 09 remains EFKT.
+  { number: 8, airport: "EGLC" },
+  // Slot 09 remains assigned to EFKT.
   { number: 9, airport: "EFKT" },
   { number: 10, airport: "PAFA" },
   { number: 11, airport: "LPMA" },
-  { number: 12, airport: "EGLC" },
   { number: 13, airport: "EGHC" },
   { number: 14, airport: "EGFF" },
 ] as const;
