@@ -36,15 +36,20 @@ type BotConfig = {
 };
 
 const BOT_AIRPORTS = [
-  "MDPC",
-  "MDST",
-  "LCLK",
-  "LCPH",
-  "LEMH",
-  "GCLP",
-  "EGKK",
-  "EGHI",
-  "EFKT",
+  { number: 1, airport: "MDPC" },
+  { number: 2, airport: "MDST" },
+  { number: 3, airport: "LCLK" },
+  { number: 4, airport: "LCPH" },
+  { number: 5, airport: "LEMH" },
+  { number: 6, airport: "GCLP" },
+  { number: 7, airport: "EGKK" },
+  // Slot 08 is intentionally unused; ATIS 09 remains EFKT.
+  { number: 9, airport: "EFKT" },
+  { number: 10, airport: "PAFA" },
+  { number: 11, airport: "LPMA" },
+  { number: 12, airport: "EGLC" },
+  { number: 13, airport: "EGHC" },
+  { number: 14, airport: "EGFF" },
 ] as const;
 
 const ATIS_SELECT = "id, airport_icao, info_letter, metar, approach_primary, approach_optional, runway, extra_info, remarks, full_text, created_at";
@@ -70,8 +75,7 @@ const sharedConfig = {
 };
 
 function loadBotConfigs(): BotConfig[] {
-  return BOT_AIRPORTS.flatMap((defaultAirport, index) => {
-    const number = index + 1;
+  return BOT_AIRPORTS.flatMap(({ number, airport: defaultAirport }) => {
     const key = slot(number);
 
     const token = process.env[`ATIS_${key}_TOKEN`]
