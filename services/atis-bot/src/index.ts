@@ -48,8 +48,8 @@ const BOT_AIRPORTS = [
   { number: 9, airport: "EFKT" },
   { number: 10, airport: "PAFA" },
   { number: 11, airport: "LPMA" },
-  { number: 13, airport: "EGHC" },
-  { number: 14, airport: "EGFF" },
+  { number: 12, airport: "EGHC" },
+  { number: 13, airport: "EGFF" },
 ] as const;
 
 const ATIS_SELECT = "id, airport_icao, info_letter, metar, approach_primary, approach_optional, runway, extra_info, remarks, full_text, created_at";
