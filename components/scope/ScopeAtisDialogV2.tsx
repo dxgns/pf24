@@ -33,7 +33,6 @@ const COMBINED_RUNWAYS: Record<string, string[]> = {
   MDPC: ["08/09", "26/27"],
 };
 
-
 function emptyConfig(): AirportConfig {
   return { active: false, dep: "", arr: "", approach: "", remarks: "", transAlt: "", transLvl: "" };
 }
@@ -139,10 +138,10 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
       const elapsed = latest ? Date.now() - new Date(latest.created_at).getTime() : Infinity;
       setInfoLetter(latest && elapsed < HOUR_MS ? latest.info_letter : nextLetter(latest?.info_letter));
       setMetar(raw);
-      } catch {
+    } catch {
       setInfoLetter(latest ? latest.info_letter : "A");
       setMetar("");
-      }
+    }
   }, []);
 
   useEffect(() => {
