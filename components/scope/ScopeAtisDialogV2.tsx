@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 
-type AirportConfig = { active: boolean; dep: string; arr: string; approach: string; remarks: string };
+type AirportConfig = { active: boolean; dep: string; arr: string; approach: string; remarks: string; transAlt: string; transLvl: string };
 type ConfigMap = Record<string, AirportConfig>;
 type LatestAtis = { info_letter: string; created_at: string; created_by: string | null };
 type PublishedAtis = Record<string, { letter: string; createdBy: string }>;
@@ -15,41 +15,27 @@ const HOUR_MS = 60 * 60 * 1000;
 const MAX_PUBLISHED_ATIS = 5;
 const RUNWAYS: Record<string, string[]> = {
   EFKT: ["16", "34"],
-  EGHI: ["20", "02"],
   EGKK: ["26L", "08R"],
+  EGHC: ["07", "25", "16", "34", "02", "20", "11", "29"],
+  EGFF: ["12", "30"],
+  EGLC: ["09", "27"],
   GCLP: ["03L", "03R", "21L", "21R"],
   LCLK: ["22", "04"],
   LCPH: ["11", "29"],
   LEMH: ["19", "01"],
+  LPMA: ["05", "23"],
   MDPC: ["26", "27", "08", "09"],
   MDST: ["11", "29"],
+  PAFA: ["02L", "20R", "02R", "20L"],
 };
 const COMBINED_RUNWAYS: Record<string, string[]> = {
   GCLP: ["03L/03R", "21L/21R"],
   MDPC: ["08/09", "26/27"],
 };
-const TA_BY_AIRPORT: Record<string, 3000 | 4000> = {
-  EFKT: 3000,
-  EGHI: 3000,
-  EGKK: 3000,
-  GCLP: 3000,
-  LCLK: 4000,
-  LCPH: 4000,
-  LEMH: 3000,
-  MDPC: 3000,
-  MDST: 3000,
-};
-const TL_TABLE = [
-  { min: 942.2, max: 959.4, ta3000: 60, ta4000: 70 },
-  { min: 959.5, max: 977.1, ta3000: 55, ta4000: 65 },
-  { min: 977.2, max: 995.0, ta3000: 50, ta4000: 60 },
-  { min: 995.1, max: 1013.2, ta3000: 45, ta4000: 55 },
-  { min: 1013.3, max: 1031.6, ta3000: 40, ta4000: 50 },
-  { min: 1031.7, max: 1050.3, ta3000: 35, ta4000: 45 },
-] as const;
+
 
 function emptyConfig(): AirportConfig {
-  return { active: false, dep: "", arr: "", approach: "", remarks: "" };
+  return { active: false, dep: "", arr: "", approach: "", remarks: "", transAlt: "", transLvl: "" };
 }
 function readConfigs(): ConfigMap {
   try {
@@ -69,24 +55,13 @@ function previousLetter(letter?: string | null) {
   if (!letter || !/^[A-Z]$/.test(letter)) return "Z";
   return letter === "A" ? "Z" : String.fromCharCode(letter.charCodeAt(0) - 1);
 }
-function qnh(raw: string) {
-  const q = raw.match(/\bQ(\d{4})\b/i)?.[1];
-  if (q) return Number(q);
-  const a = raw.match(/\bA(\d{4})\b/i)?.[1];
-  return a ? (Number(a) / 100) * 33.8638866667 : null;
-}
-function transitionLevel(airport: string, raw: string) {
-  const value = qnh(raw);
-  const ta = TA_BY_AIRPORT[airport];
-  if (value === null || !ta) return "---";
-  const band = TL_TABLE.find((item) => value >= item.min && value <= item.max);
-  return band ? String(ta === 4000 ? band.ta4000 : band.ta3000).padStart(3, "0") : "---";
-}
+
 function metarCore(raw: string) {
   return raw.replace(/^METAR\s+/i, "").replace(/^SPECI\s+/i, "").trim();
 }
-function buildText(airport: string, letter: string, metar: string, config: AirportConfig, tl: string) {
-  return `${airport} ATIS INFO ${letter}... ${metarCore(metar)}... AERONAVES ESPEREN APPR ${config.approach || "NO APPR"}... SALIDAS PISTA ${config.dep || "---"}... LLEGADAS PISTA ${config.arr || "---"}... TRANS ALT ${TA_BY_AIRPORT[airport]}FT TRANS LVL FL${tl}... XPDR MODO ALT EN TODAS LAS CALLES DE RODAJE Y PISTAS EN USO... NOTIFIQUE INFO ${letter} EN CONTACTO INICIAL${config.remarks ? ` ${config.remarks}` : ""}`;
+function buildText(airport: string, letter: string, metar: string, config: AirportConfig) {
+  const transitionLevel = config.transLvl ? config.transLvl.padStart(3, "0") : "---";
+  return `${airport} ATIS INFO ${letter}... ${metarCore(metar)}... AERONAVES ESPEREN APPR ${config.approach || "NO APPR"}... SALIDAS PISTA ${config.dep || "---"}... LLEGADAS PISTA ${config.arr || "---"}... TRANS ALT ${config.transAlt || "---"}FT TRANS LVL FL${transitionLevel}... XPDR MODO ALT EN TODAS LAS CALLES DE RODAJE Y PISTAS EN USO... NOTIFIQUE INFO ${letter} EN CONTACTO INICIAL${config.remarks ? ` ${config.remarks}` : ""}`;
 }
 async function latestAtis(airport: string): Promise<LatestAtis | null> {
   const { data } = await supabase
@@ -130,7 +105,6 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
   const [configs, setConfigs] = useState<ConfigMap>({});
   const [infoLetter, setInfoLetter] = useState("A");
   const [metar, setMetar] = useState("");
-  const [transLvl, setTransLvl] = useState("---");
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<PublishedAtis>({});
 
@@ -165,12 +139,10 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
       const elapsed = latest ? Date.now() - new Date(latest.created_at).getTime() : Infinity;
       setInfoLetter(latest && elapsed < HOUR_MS ? latest.info_letter : nextLetter(latest?.info_letter));
       setMetar(raw);
-      setTransLvl(transitionLevel(icao, raw));
-    } catch {
+      } catch {
       setInfoLetter(latest ? latest.info_letter : "A");
       setMetar("");
-      setTransLvl("---");
-    }
+      }
   }, []);
 
   useEffect(() => {
@@ -218,7 +190,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
   };
 
   const publishAutomatic = useCallback(async (icao: string, cfg: AirportConfig) => {
-    if (!scopeConnected() || !cfg.active || !cfg.dep || !cfg.arr) return false;
+    if (!scopeConnected() || !cfg.active || !cfg.dep || !cfg.arr || !cfg.transAlt || !cfg.transLvl) return false;
     const latest = await latestAtis(icao);
     const owner = latest?.created_by?.trim() ?? "";
     if (owner && owner !== controllerName) return false;
@@ -227,7 +199,6 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
 
     const raw = await fetchMetar(icao);
     const letter = latest ? nextLetter(latest.info_letter) : "A";
-    const tl = transitionLevel(icao, raw);
 
     await supabase.from("atis_messages").delete().eq("airport_icao", icao).eq("created_by", controllerName);
     const { error } = await supabase.from("atis_messages").insert({
@@ -237,9 +208,9 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
       approach_primary: cfg.approach || "NO APPR",
       approach_optional: null,
       runway: `DEP ${cfg.dep} / ARR ${cfg.arr}`,
-      extra_info: `TA ${TA_BY_AIRPORT[icao]}FT TL FL${tl}`,
+      extra_info: `[TRANS_ALT=${cfg.transAlt}][TRANS_LVL=${cfg.transLvl.padStart(3, "0")}]`,
       remarks: cfg.remarks || null,
-      full_text: buildText(icao, letter, raw, cfg, tl),
+      full_text: buildText(icao, letter, raw, cfg),
       created_by: controllerName,
     });
     if (error) throw error;
@@ -274,7 +245,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
   };
 
   const send = async () => {
-    if (!connected || !config.active || !config.dep || !config.arr) return;
+    if (!connected || !config.active || !config.dep || !config.arr || !config.transAlt || !config.transLvl) return;
     if (!(await canPublishAirport(airport, controllerName))) {
       await refreshPublished();
       return;
@@ -290,7 +261,6 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
     try {
       setBusy(true);
       const raw = await fetchMetar(airport);
-      const tl = transitionLevel(airport, raw);
       const letter = infoLetter;
 
       await supabase.from("atis_messages").delete().eq("airport_icao", airport).eq("created_by", controllerName);
@@ -301,14 +271,13 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
         approach_primary: config.approach || "NO APPR",
         approach_optional: null,
         runway: `DEP ${config.dep} / ARR ${config.arr}`,
-        extra_info: `TA ${TA_BY_AIRPORT[airport]}FT TL FL${tl}`,
+        extra_info: `[TRANS_ALT=${config.transAlt}][TRANS_LVL=${config.transLvl.padStart(3, "0")}]`,
         remarks: config.remarks || null,
-        full_text: buildText(airport, letter, raw, config, tl),
+        full_text: buildText(airport, letter, raw, config),
         created_by: controllerName,
       });
       if (error) throw error;
       setMetar(raw);
-      setTransLvl(tl);
       await refreshPublished();
       setOpen(false);
     } catch (error) {
@@ -320,7 +289,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
 
   if (!host || !open) return null;
   const preview = metar
-    ? buildText(airport, infoLetter, metar, config, transLvl)
+    ? buildText(airport, infoLetter, metar, config)
     : `${airport} ATIS INFO ${infoLetter}... METAR NO DISPONIBLE`;
 
   return createPortal(
@@ -377,16 +346,22 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
             </Field>
           </div>
 
-          <div className="mt-[22px] grid grid-cols-2 gap-[24px] text-center">
-            <div><div className="mb-[9px] text-[16px]">Trans Atl</div><div className="mx-auto flex h-[25px] w-[98px] items-center justify-center bg-[#ececec] text-[16px]">{TA_BY_AIRPORT[airport]}ft</div></div>
-            <div><div className="mb-[9px] text-[16px]">Trans Lvl</div><div className="mx-auto flex h-[25px] w-[98px] items-center justify-center bg-[#ececec] text-[16px]">FL{transLvl}</div></div>
+          <div className="mt-[22px] grid grid-cols-2 gap-[12px]">
+            <label className="grid gap-[5px] text-center text-[16px]">
+              <span>Trans Alt (ft)</span>
+              <input disabled={airportLockedByOther} value={config.transAlt ?? ""} maxLength={5} inputMode="numeric" onChange={(e) => patch({ transAlt: e.target.value.replace(/\D/g, "").slice(0, 5) })} className="h-[25px] w-full bg-[#ececec] px-[4px] text-center text-[16px] disabled:opacity-60" />
+            </label>
+            <label className="grid gap-[5px] text-center text-[16px]">
+              <span>Trans Lvl</span>
+              <input disabled={airportLockedByOther} value={config.transLvl ?? ""} maxLength={3} inputMode="numeric" onChange={(e) => patch({ transLvl: e.target.value.replace(/\D/g, "").slice(0, 3) })} className="h-[25px] w-full bg-[#ececec] px-[4px] text-center text-[16px] disabled:opacity-60" />
+            </label>
           </div>
 
           <div className={`mt-[45px] flex ${airportLockedByOther ? "justify-center" : "justify-around"}`}>
             <button type="button" onClick={() => setOpen(false)} className="bg-[#ececec] px-[14px] py-[7px] text-[16px]">Cancel</button>
             {!airportLockedByOther && <button
               type="button"
-              disabled={busy || !connected || !config.active || !config.dep || !config.arr || publicationLimitReached}
+              disabled={busy || !connected || !config.active || !config.dep || !config.arr || !config.transAlt || !config.transLvl || publicationLimitReached}
               onClick={() => void send()}
               className="bg-[#ececec] px-[18px] py-[7px] text-[16px] disabled:opacity-40"
             >{busy ? "..." : "Send"}</button>}
