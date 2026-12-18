@@ -338,7 +338,8 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   line-height: 19px;
 }
 .tm-actions button:hover, .tm-actions select:hover { background: #373737; }
-.tm-actions .tm-procedure { width: 143px; border-right: 1px solid #777; background: #555; text-align: left; }
+.tm-actions .tm-procedure { width: 110px; flex: 0 0 110px; border-right: 1px solid #777; background: #555; text-align: left; }
+.tm-actions .tm-wp-label { width: 24px; flex: 0 0 24px; padding: 0 3px; }
 .tm-actions .tm-select-arrow { width: 14px; background: #555; }
 .tm-action-label { display: inline-block; flex-shrink: 0; padding: 0 3px; }
 .tm-actions .tm-adjust { width: 14px; padding: 0; background: #444; font-size: 14px; font-weight: 700; }
@@ -380,3 +381,6 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   display: block;
   min-height: 10px;
 }
+
+.tm-actions .tm-assignment-select { appearance: auto; background: #555; padding: 0 2px; color: #fff; }
+.tm-actions .tm-assignment-select option { background: #444; color: #fff; }
