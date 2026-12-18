@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, resetFlightStripAssignments, transferFlightStrip, updateFlightPlanStrip } from "@/app/actions/flightStrips";
+import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, resetFlightStripAssignments, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { supabase } from "@/lib/supabase";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { getFlightPlanExtraFieldsFromNotes, getGameCallsignFromNotes, getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
@@ -228,12 +228,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  const handoff = (plan: Plan, position: string) => startTransition(async () => {
-    const result = await transferFlightStrip(plan.id, position);
-    if (!result.ok) { setMessage(result.error ?? "No se pudo transferir el strip."); return; }
-    setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, control_position_code: position } : item));
-    setMessage(`${plan.callsign}: strip entregado a ${position}.`);
-  });
   const connectPosition = () => {
     if (!selectedPosition) return;
     startTransition(async () => {
