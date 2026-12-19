@@ -433,3 +433,9 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 }
 .tm-wp-readback { background: #555; }
 .tm-send:hover, .tm-send:focus-visible { background: #373737; }
+
+
+/* TEXT label stays fixed; free text is entered immediately to its right. */
+.tm-free-text { display:flex; align-items:center; gap:5px; padding:0 5px; box-sizing:border-box; }
+.tm-text-label { flex:0 0 auto; color:#f5f5f5; font:12px Arial,Tahoma,sans-serif; }
+.tm-free-text .tm-value-input { flex:1 1 auto; width:auto; min-width:0; }
