@@ -201,11 +201,13 @@ export async function resetFlightStripAssignments(id: string) {
   if (lookupError || !existing || !ACTIVE_STATUSES.includes(String(existing.status).toUpperCase())) {
     return { ok: false, error: "El plan ya no está activo." };
   }
+
+  // Reset controller-entered strip clearances while preserving the assigned SSR (ASSR).
+  // Filed flight-plan data such as route, flight rules and filed flight level remains intact.
   const extras = getFlightPlanExtraFieldsFromNotes(existing.notes);
-  const notes = setFlightPlanExtraFieldsInNotes(existing.notes, { ...extras, assignedSpeed: "" });
+  const notes = setFlightPlanExtraFieldsInNotes(existing.notes, { ...extras, alternate: "", assignedSpeed: "", wp: "" });
   const now = new Date().toISOString();
   const { error } = await db.from("flight_plans").update({
-    squawk: null,
     strip_notes: null,
     cleared_level: null,
     sector_status: "STUP",
@@ -218,7 +220,7 @@ export async function resetFlightStripAssignments(id: string) {
   revalidatePath("/flight-strips");
   revalidatePath("/scope");
   revalidatePath("/pfpilot");
-  return { ok: true };
+  return { ok: true, fields: { strip_notes: null, cleared_level: null, sector_status: "STUP", notes } };
 }
 
 export async function transferFlightStrip(id: string, toPosition: string) {
