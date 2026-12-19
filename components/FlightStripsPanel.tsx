@@ -49,7 +49,7 @@ const makeDraft = (plan: Plan): EditValues => {
     flight_level: plan.flight_level ?? "", transponder: plan.transponder ?? "", remarks: getVisibleFlightPlanNotes(plan.notes),
     assigned_runway: plan.assigned_runway ?? "", cleared_route: plan.cleared_route ?? plan.route ?? "",
     cleared_level: plan.cleared_level ?? "", squawk: plan.squawk ?? "",
-    strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status ?? "",
+    strip_notes: plan.strip_notes ?? "", sector_status: (plan.sector_status ?? "").toUpperCase() === "STUP" ? "" : (plan.sector_status ?? ""),
     alternate: extra.alternate, cruise_speed: extra.cruiseSpeed, assigned_speed: extra.assignedSpeed ?? "", wp: extra.wp ?? "",
   };
 };
@@ -375,7 +375,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
                     <div className="tm-cell tm-sector-handoff">
                       <span>STS</span>
-                      <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") flushPending(plan.id); }}>
+                      <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }}>
                         <option value=""></option>
                         {["STUP","PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"].map((status) => <option key={status} value={status}>{status}</option>)}
                       </select>
