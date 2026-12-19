@@ -196,32 +196,37 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     }
   };
 
-  const commitAssignments = async (plan: Plan) => {
-    const staged = assignmentInputs[plan.id];
-    if (staged?.cleared_level !== undefined) update(plan, "cleared_level", staged.cleared_level);
-    if (staged?.assigned_speed !== undefined) update(plan, "assigned_speed", staged.assigned_speed);
-    setAssignmentInputs((current) => { const next = { ...current }; delete next[plan.id]; return next; });
-    const job = jobs.current.get(plan.id);
-    if (job) await flush(plan.id, job);
-  };
-
-  const commitWp = async (plan: Plan) => {
-    const value = (wpInputs[plan.id] ?? "").trim();
-    if (!value) return;
-    update(plan, "wp", value);
-    const job = jobs.current.get(plan.id);
-    if (job) {
-      await flush(plan.id, job);
-      if (!job.error && !Object.keys(job.changes).length) {
-        setWpInputs((current) => ({ ...current, [plan.id]: "" }));
-      }
-    }
-  };
-
   const commitStrip = async (plan: Plan) => {
-    await commitAssignments(plan);
-    await commitWp(plan);
-    flushPending(plan.id);
+    const stagedAssignments = assignmentInputs[plan.id] ?? {};
+    const hasWpInput = Object.prototype.hasOwnProperty.call(wpInputs, plan.id);
+    const hasSsrInput = Object.prototype.hasOwnProperty.call(ssrInputs, plan.id);
+    const stagedWp = (wpInputs[plan.id] ?? "").trim();
+    const stagedSsr = (ssrInputs[plan.id] ?? "").trim();
+
+    // Merge every pending field from this strip into one job before sending it.
+    const job: Job = jobs.current.get(plan.id) ?? { base: plan, changes: {} };
+    jobs.current.set(plan.id, job);
+    job.base = plan;
+    if (stagedAssignments.cleared_level !== undefined) job.changes.cleared_level = stagedAssignments.cleared_level;
+    if (stagedAssignments.assigned_speed !== undefined) job.changes.assigned_speed = stagedAssignments.assigned_speed;
+    if (hasWpInput) job.changes.wp = stagedWp;
+    if (hasSsrInput && stagedSsr) {
+      if (!/^[0-7]{4}$/.test(stagedSsr) || ["0000", "7500", "7600", "7700", "7777"].includes(stagedSsr)) {
+        setMessage("Ingresa un SSR válido de cuatro dígitos octales; los códigos reservados no se pueden asignar.");
+        return;
+      }
+      job.changes.squawk = stagedSsr;
+    }
+    window.clearTimeout(job.timer);
+    job.timer = undefined;
+    job.error = undefined;
+    publish(plan.id, job);
+
+    setAssignmentInputs((current) => { const next = { ...current }; delete next[plan.id]; return next; });
+    if (hasWpInput) setWpInputs((current) => { const next = { ...current }; delete next[plan.id]; return next; });
+    if (hasSsrInput && stagedSsr) setSsrInputs((current) => ({ ...current, [plan.id]: "" }));
+
+    await flush(plan.id, job);
   };
 
   const flushPending = (id: string) => {
@@ -335,9 +340,9 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
             {filtered.map((plan) => {
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
-              const editField = (key: keyof EditValues, className = "") => <input aria-label={key}  value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className={`strip-input tm-value-input ${className}`}/>;
-              const editRoute = <textarea aria-label="Ruta" rows={2} value={draft.route} onChange={(event) => update(plan, "route", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input tm-route-input"/>
-              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
+              const editField = (key: keyof EditValues, className = "") => <input aria-label={key}  value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className={`strip-input tm-value-input ${className}`}/>;
+              const editRoute = <textarea aria-label="Ruta" rows={2} value={draft.route} onChange={(event) => update(plan, "route", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className="strip-input tm-value-input tm-route-input"/>
+              const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               return <article key={plan.id} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
                 <div className="tm-titlebar">
@@ -359,7 +364,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-readback">{getGameCallsignFromNotes(plan.notes) || plan.callsign}</div>
                     <div className="tm-cell tm-sector-handoff">
                       <span>STS</span>
-                      <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }}>
+                      <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }}>
                         <option value=""></option>
                         {["PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"].map((status) => <option key={status} value={status}>{status}</option>)}
                       </select>
@@ -384,11 +389,11 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                 </div>
                 <div className="tm-actions">
                   <span className="tm-action-label tm-wp-label">WP</span>
-                  <input aria-label="Procedimiento WP" value={wpInputs[plan.id] ?? ""} onChange={(event) => setWpInputs((current) => ({ ...current, [plan.id]: event.target.value.toUpperCase().slice(0, 30) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitWp(plan); } }} className="tm-procedure"/>
+                  <input aria-label="Procedimiento WP" value={wpInputs[plan.id] ?? ""} onChange={(event) => setWpInputs((current) => ({ ...current, [plan.id]: event.target.value.toUpperCase().slice(0, 30) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className="tm-procedure"/>
                   <span className="tm-action-label">ALT</span>
                   <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => { const values = ["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"]; const current = assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""; const index = values.indexOf(current); const next = index < 0 ? values.length - 1 : Math.max(0, Math.min(values.length - 1, index + 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: values[next] } })); }}>↓</button>
                   <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => { const values = ["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"]; const current = assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""; const index = values.indexOf(current); const next = index < 0 ? 0 : Math.max(0, Math.min(values.length - 1, index - 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: values[next] } })); }}>↑</button>
-                  <span className="tm-assignment-wrap" onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.querySelector("select")?.showPicker?.(); }}><select aria-label="Altitud asignada" value={assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""} onChange={(event) => setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: event.target.value } }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitAssignments(plan); } }} className="tm-assignment tm-assignment-select"><option value=""></option>{["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"].map((value) => <option key={value} value={value}>{value}</option>)}</select></span>
+                  <span className="tm-assignment-wrap" onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.querySelector("select")?.showPicker?.(); }}><select aria-label="Altitud asignada" value={assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""} onChange={(event) => setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: event.target.value } }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className="tm-assignment tm-assignment-select"><option value=""></option>{["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"].map((value) => <option key={value} value={value}>{value}</option>)}</select></span>
                   
                   <span className="tm-action-label">SPD</span>
                   <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => { const values = ["250","240","230","220","210","200","190","180","170","160","150","140","130","120","110","100","95","90","85","80","75","70","65","60","55","50"]; const current = assignmentInputs[plan.id]?.assigned_speed ?? getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed ?? ""; const index = values.indexOf(current); const next = index < 0 ? values.length - 1 : Math.max(0, Math.min(values.length - 1, index + 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], assigned_speed: values[next] } })); }}>↓</button>
@@ -398,7 +403,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => { void commitStrip(plan); }}>✓</button>
                   <button type="button" aria-label="Reiniciar vuelo" className="tm-delete" disabled={pending} onClick={() => startTransition(async () => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); const result = await resetFlightStripAssignments(plan.id); if (!result.ok) { setMessage(result.error ?? "No se pudo reiniciar la strip."); return; } setPlans(current => current.map(item => item.id === plan.id ? { ...item, ...result.fields } : item)); setAssignmentInputs(current => { const next = { ...current }; delete next[plan.id]; return next; }); setWpInputs(current => { const next = { ...current }; delete next[plan.id]; return next; }); setSsrInputs(current => ({ ...current, [plan.id]: "" })); })}>DEL</button>
                   <button type="button" aria-label="SSR asignado" className="tm-squawk-button">SQK</button>
-                  <input aria-label="Ingresar SSR" placeholder="" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitSsr(plan); } }} className="tm-assignment tm-ssr-input"/>
+                  <input aria-label="Ingresar SSR" placeholder="" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className="tm-assignment tm-ssr-input"/>
                   <button type="button" aria-label="Solicitar SSR" className="tm-req-ssr" onClick={() => requestSsr(plan)}>REQ SSR</button>
                   {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">{job.busy ? "Guardando…" : "Pendiente…"}</span>}
                 </div>
