@@ -145,9 +145,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     const textMatch = `${plan.callsign} ${plan.departure_icao} ${plan.arrival_icao}`.toLowerCase().includes(search.toLowerCase());
     return positionMatch && textMatch;
   }), [plans, filter, search]);
-  const activeCount = plans.filter((plan) => ["APPROVED", "ACTIVE"].includes(String(plan.status).toUpperCase())).length;
-  const pendingCount = plans.filter((plan) => String(plan.status).toUpperCase() === "PENDING").length;
-  const emergencyCount = plans.filter((plan) => ["7500", "7600", "7700"].includes(plan.transponder)).length;
   const flush = async (id: string, job: Job) => {
     window.clearTimeout(job.timer);
     job.timer = undefined;
@@ -336,7 +333,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
             {filtered.map((plan) => {
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
-              const editField = (key: keyof EditValues, className = "") => <input aria-label={key} placeholder={key === "strip_notes" ? "Text" : undefined} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className={`strip-input tm-value-input ${className}`}/>;
+              const editField = (key: keyof EditValues, className = "") => <input aria-label={key}  value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className={`strip-input tm-value-input ${className}`}/>;
               const editRoute = <textarea aria-label="Ruta" rows={2} value={draft.route} onChange={(event) => update(plan, "route", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input tm-route-input"/>
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
