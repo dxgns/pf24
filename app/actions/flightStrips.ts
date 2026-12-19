@@ -197,7 +197,7 @@ export async function resetFlightStripAssignments(id: string) {
   const { controllerName } = await requireAtc();
   const db = getSupabaseAdmin();
   const { data: existing, error: lookupError } = await db
-    .from("flight_plans").select("id,notes,status").eq("id", id).maybeSingle();
+    .from("flight_plans").select("id,notes,status,route,cleared_route,flight_level").eq("id", id).maybeSingle();
   if (lookupError || !existing || !ACTIVE_STATUSES.includes(String(existing.status).toUpperCase())) {
     return { ok: false, error: "El plan ya no está activo." };
   }
@@ -206,10 +206,13 @@ export async function resetFlightStripAssignments(id: string) {
   // Filed flight-plan data such as route, flight rules and filed flight level remains intact.
   const extras = getFlightPlanExtraFieldsFromNotes(existing.notes);
   const notes = setFlightPlanExtraFieldsInNotes(existing.notes, { ...extras, alternate: "", assignedSpeed: "", wp: "" });
+  const restoredRoute = String(existing.cleared_route ?? existing.route ?? "").trim();
+  const restoredLevel = String(existing.flight_level ?? "").trim().toUpperCase().replace(/^FL/i, "");
   const now = new Date().toISOString();
   const { error } = await db.from("flight_plans").update({
+    route: restoredRoute,
     strip_notes: null,
-    cleared_level: null,
+    cleared_level: restoredLevel ? restoredLevel.padStart(3, "0") : null,
     sector_status: "STUP",
     notes,
     strip_updated_by: controllerName,
@@ -220,7 +223,7 @@ export async function resetFlightStripAssignments(id: string) {
   revalidatePath("/flight-strips");
   revalidatePath("/scope");
   revalidatePath("/pfpilot");
-  return { ok: true, fields: { strip_notes: null, cleared_level: null, sector_status: "STUP", notes } };
+  return { ok: true, fields: { route: restoredRoute, strip_notes: null, cleared_level: restoredLevel ? restoredLevel.padStart(3, "0") : null, sector_status: "STUP", notes } };
 }
 
 export async function transferFlightStrip(id: string, toPosition: string) {
