@@ -439,3 +439,36 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-free-text { display:flex; align-items:center; gap:5px; padding:0 5px; box-sizing:border-box; }
 .tm-text-label { flex:0 0 auto; color:#f5f5f5; font:12px Arial,Tahoma,sans-serif; }
 .tm-free-text .tm-value-input { flex:1 1 auto; width:auto; min-width:0; }
+
+
+/* ALT/SPD: keep the native select control, with its dropdown indicator outside the value box. */
+.tm-actions .tm-assignment-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 19px;
+  align-items: center;
+  overflow: visible;
+}
+.tm-actions .tm-assignment-wrap::after {
+  content: "▾";
+  position: absolute;
+  right: 1px;
+  top: 0;
+  width: 8px;
+  height: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #eee;
+  font: 10px Arial, sans-serif !important;
+  pointer-events: none;
+}
+.tm-actions .tm-assignment-wrap .tm-assignment-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 0 0 55px;
+  width: 55px;
+  padding-right: 2px !important;
+}
