@@ -319,11 +319,6 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
         </div>
       </header>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-        {[["EN CONTROL", activeCount], ["PENDIENTES", pendingCount], ["SIN POSICIÓN", plans.filter((plan) => !plan.control_position_code).length], ["EMERGENCIAS", emergencyCount]].map(([label, value]) =>
-          <div key={String(label)} className="panel rounded-2xl px-4 py-3"><p className="mono text-[10px] tracking-widest text-slate-400">{label}</p><p className="mono mt-1 text-xl font-bold text-white">{value}</p></div>)}
-      </div>
-
       <section className="panel overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2" aria-hidden="true"></div>
@@ -367,14 +362,14 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                       <span>STS</span>
                       <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }}>
                         <option value=""></option>
-                        {["STUP","PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"].map((status) => <option key={status} value={status}>{status}</option>)}
+                        {["PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"].map((status) => <option key={status} value={status}>{status}</option>)}
                       </select>
                     </div>
                   </div>
                   <div className="tm-column tm-arrival">
                     <div className="tm-cell">{plan.arrival_icao}</div>
                     <div className="tm-cell">{plan.squawk || ""}</div>
-                    <div className="tm-cell tm-last-cell tm-d3-readout"><span>{plan.cleared_level ? `FL${String(plan.cleared_level).replace(/^FL/i, "").padStart(3, "0")}` : ""}</span><span>{getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed ? `SPD ${getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed}` : ""}</span></div>
+                    <div className="tm-cell tm-last-cell"></div>
                   </div>
                   <div className="tm-route-column">
                     <div className="tm-route tm-route-entry" title={draft.route}>{editRoute}</div>
@@ -383,7 +378,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   </div>
                 </div>
                 <div className="tm-message-row">
-                  <div className="tm-free-text">{editField("strip_notes")}</div>
+                  <div className="tm-free-text"><span className="tm-text-label">TEXT</span>{editField("strip_notes")}</div>
                   <button type="button" className="tm-dropdown" aria-label="Opciones de texto libre">▾</button>
                   <button type="button" className="tm-send" onClick={() => { void commitStrip(plan); }}>SEND</button>
                   <div className="tm-metar tm-wp-readback" title={getFlightPlanExtraFieldsFromNotes(plan.notes).wp ?? ""}>{getFlightPlanExtraFieldsFromNotes(plan.notes).wp ?? ""}</div>
@@ -395,23 +390,23 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <button type="button" className="tm-adjust" aria-label="Bajar nivel" onClick={() => { const values = ["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"]; const current = assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""; const index = values.indexOf(current); const next = index < 0 ? values.length - 1 : Math.max(0, Math.min(values.length - 1, index + 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: values[next] } })); }}>↓</button>
                   <button type="button" className="tm-adjust" aria-label="Subir nivel" onClick={() => { const values = ["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"]; const current = assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""; const index = values.indexOf(current); const next = index < 0 ? 0 : Math.max(0, Math.min(values.length - 1, index - 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: values[next] } })); }}>↑</button>
                   <select aria-label="Altitud asignada" value={assignmentInputs[plan.id]?.cleared_level ?? plan.cleared_level ?? ""} onChange={(event) => setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], cleared_level: event.target.value } }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitAssignments(plan); } }} className="tm-assignment tm-assignment-select"><option value=""></option>{["200","190","180","170","160","150","140","130","120","110","100","090","080","070","060","050","045","040","035","030","025","020","015","010","005"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
-                  <button type="button" className="tm-select-arrow" aria-label="Opciones de altitud">▾</button>
+                  
                   <span className="tm-action-label">SPD</span>
                   <button type="button" className="tm-adjust" aria-label="Bajar velocidad" onClick={() => { const values = ["250","240","230","220","210","200","190","180","170","160","150","140","130","120","110","100","95","90","85","80","75","70","65","60","55","50"]; const current = assignmentInputs[plan.id]?.assigned_speed ?? getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed ?? ""; const index = values.indexOf(current); const next = index < 0 ? values.length - 1 : Math.max(0, Math.min(values.length - 1, index + 1)); setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], assigned_speed: values[next] } })); }}>↓</button>
                   <button type="button" className="tm-adjust" aria-label="Subir velocidad" onClick={() => { const values = ["250","240","230","220","210","200","190","180","170","160","150","140","130","120","110","100","95","90","85","80","75","70","65","60","55","50"]; const index = values.indexOf(draft.assigned_speed); const next = index < 0 ? 0 : Math.max(0, Math.min(values.length - 1, index + 1)); update(plan, "assigned_speed", values[next]); }}>↑</button>
                   <select aria-label="Velocidad asignada" value={assignmentInputs[plan.id]?.assigned_speed ?? getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed ?? ""} onChange={(event) => setAssignmentInputs((state) => ({ ...state, [plan.id]: { ...state[plan.id], assigned_speed: event.target.value } }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitAssignments(plan); } }} className="tm-assignment tm-assignment-select"><option value=""></option>{["250","240","230","220","210","200","190","180","170","160","150","140","130","120","110","100","95","90","85","80","75","70","65","60","55","50"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
-                  <button type="button" className="tm-select-arrow" aria-label="Opciones de velocidad">▾</button>
+                  
                   <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => { void commitStrip(plan); }}>✓</button>
                   <button type="button" aria-label="Reiniciar vuelo" className="tm-delete" disabled={pending} onClick={() => startTransition(async () => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); const result = await resetFlightStripAssignments(plan.id); if (!result.ok) { setMessage(result.error ?? "No se pudo reiniciar el vuelo."); return; } setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); setPlans(current => current.map(item => item.id === plan.id ? { ...item, squawk: null, strip_notes: null, cleared_level: null, sector_status: "STUP" } : item)); setSsrInputs(current => ({ ...current, [plan.id]: "" })); setMessage(`${plan.callsign}: strip reiniciada.`); })}>DEL</button>
                   <button type="button" aria-label="SSR asignado" className="tm-squawk-button">SQK</button>
-                  <input aria-label="Ingresar SSR" placeholder="----" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitSsr(plan); } }} className="tm-assignment tm-ssr-input"/>
+                  <input aria-label="Ingresar SSR" placeholder="" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); void commitSsr(plan); } }} className="tm-assignment tm-ssr-input"/>
                   <button type="button" aria-label="Solicitar SSR" className="tm-req-ssr" onClick={() => requestSsr(plan)}>REQ SSR</button>
                   {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">{job.busy ? "Guardando…" : "Pendiente…"}</span>}
                 </div>
               </article>;
             })}
           </div>}
-        <footer className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">Los cambios se guardan automáticamente · ✓ o Enter fuerza el guardado · edición guardada en flight_plans · controlador: {initialData.controllerName}</footer>
+
       </section>
     </section>
   </main>;
