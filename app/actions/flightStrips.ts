@@ -126,7 +126,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   }
   if (requested.includes("flight_level")) {
     const value = patch.flight_level.trim().toUpperCase().replace(/^FL/i, "");
-    if (value && !/^\\d{1,3}$/.test(value)) return { ok: false, error: "Ingresa un nivel de vuelo válido." };
+    if (value && !/^\d{1,3}$/.test(value)) return { ok: false, error: "Ingresa un nivel de vuelo válido." };
     values.flight_level = value ? value.padStart(3, "0") : "";
   }
   if (requested.includes("alternate")) {
