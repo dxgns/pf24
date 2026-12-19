@@ -377,7 +377,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   </div>
                 </div>
                 <div className="tm-message-row">
-                  <div className="tm-free-text"><span className="tm-text-label">TEXT</span>{editField("strip_notes")}</div>
+                  <div className="tm-free-text"><span className="tm-text-label">TEXT</span>{editField("strip_notes", "tm-text-input")}</div>
                   <button type="button" className="tm-dropdown" aria-label="Opciones de texto libre">▾</button>
                   <button type="button" className="tm-send" onClick={() => { void commitStrip(plan); }}>SEND</button>
                   <div className="tm-metar tm-wp-readback" title={getFlightPlanExtraFieldsFromNotes(plan.notes).wp ?? ""}>{getFlightPlanExtraFieldsFromNotes(plan.notes).wp ?? ""}</div>
