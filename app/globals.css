@@ -511,3 +511,37 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   background: #484848 !important;
   border-color: #777 !important;
 }
+
+
+/* Remove white frames from every editable control inside flight strips. */
+.tm-strip input,
+.tm-strip textarea,
+.tm-strip select,
+.tm-strip input:focus,
+.tm-strip textarea:focus,
+.tm-strip select:focus,
+.tm-strip input:focus-visible,
+.tm-strip textarea:focus-visible,
+.tm-strip select:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+.tm-strip .tm-value-input,
+.tm-strip .tm-value-input:focus,
+.tm-strip .tm-text-input,
+.tm-strip .tm-text-input:focus,
+.tm-strip .tm-procedure,
+.tm-strip .tm-procedure:focus,
+.tm-strip .tm-ssr-input,
+.tm-strip .tm-ssr-input:focus,
+.tm-strip .tm-assignment,
+.tm-strip .tm-assignment:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.tm-strip .tm-text-input,
+.tm-strip .tm-procedure {
+  background: #484848 !important;
+}
