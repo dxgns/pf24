@@ -421,3 +421,15 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   overflow-wrap: anywhere;
   line-height: 15px;
 }
+
+.tm-route-entry { padding: 0 !important; }
+.tm-route-entry .tm-route-input {
+  height: 100%;
+  min-height: 36px;
+  padding: 3px 5px !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 15px !important;
+}
+.tm-wp-readback { background: #555; }
+.tm-send:hover, .tm-send:focus-visible { background: #373737; }
