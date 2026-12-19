@@ -406,3 +406,18 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
   background: #3d3d3d;
   font: 11px Arial, Tahoma, sans-serif;
 }
+
+/* Route field: combine E1/E2 into a single framed two-line area. */
+.tm-route-column { grid-template-rows: 38px 19px 13px !important; }
+.tm-route-entry {
+  box-sizing: border-box;
+  display: block;
+  height: 38px;
+  min-height: 38px;
+  overflow: hidden;
+  border: 1px solid #777;
+  padding: 3px 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 15px;
+}
