@@ -211,8 +211,11 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     job.changes = { ...job.changes, [key]: value.toUpperCase() };
     job.error = undefined;
     window.clearTimeout(job.timer);
-    job.timer = undefined;
     publish(plan.id, job);
+    job.timer = window.setTimeout(() => {
+      const current = jobs.current.get(plan.id);
+      if (current) void flush(plan.id, current);
+    }, 650);
   };
 
   const flushPending = (id: string) => {
@@ -406,12 +409,12 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <button type="button" aria-label="SSR asignado" className="tm-squawk-button">SQK</button>
                   <input aria-label="Ingresar SSR" placeholder="----" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void commitSsr(plan); } }} className="tm-assignment tm-ssr-input"/>
                   <button type="button" aria-label="Solicitar SSR" className="tm-req-ssr" onClick={() => requestSsr(plan)}>REQ SSR</button>
-                  {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">Guardando…</span>}
+                  {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">{job.busy ? "Guardando…" : "Pendiente…"}</span>}
                 </div>
               </article>;
             })}
           </div>}
-        <footer className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">Los cambios requieren ✓ o Enter para confirmarse · Edición guardada en flight_plans · los pases y avisos quedan registrados · controlador: {initialData.controllerName}</footer>
+        <footer className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">Los cambios se guardan automáticamente · ✓ o Enter fuerza el guardado · edición guardada en flight_plans · controlador: {initialData.controllerName}</footer>
       </section>
     </section>
   </main>;
