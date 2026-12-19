@@ -138,7 +138,7 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   }
   if (requested.includes("sector_status")) {
     const value = patch.sector_status.trim().toUpperCase();
-    if (!SECTOR_STATUSES.includes(value)) return { ok: false, error: "Estado operativo inválido." };
+    if (value && !SECTOR_STATUSES.includes(value)) return { ok: false, error: "Estado operativo inválido." };
     values.sector_status = value;
   }
   if (requested.includes("squawk")) {
