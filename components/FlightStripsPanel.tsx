@@ -49,7 +49,7 @@ const makeDraft = (plan: Plan): EditValues => {
     flight_level: plan.flight_level ?? "", transponder: plan.transponder ?? "", remarks: getVisibleFlightPlanNotes(plan.notes),
     assigned_runway: plan.assigned_runway ?? "", cleared_route: plan.cleared_route ?? plan.route ?? "",
     cleared_level: plan.cleared_level ?? "", squawk: plan.squawk ?? "",
-    strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status || "STUP",
+    strip_notes: plan.strip_notes ?? "", sector_status: plan.sector_status ?? "",
     alternate: extra.alternate, cruise_speed: extra.cruiseSpeed, assigned_speed: extra.assignedSpeed ?? "", wp: extra.wp ?? "",
   };
 };
@@ -228,6 +228,37 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
+  const requestSsr = (plan: Plan) => {
+    const reserved = new Set(["0000", "7500", "7600", "7700", "7777"]);
+    const used = new Set(plans.flatMap((item) => [item.transponder, item.squawk]).filter((value): value is string => Boolean(value)));
+    const available: string[] = [];
+    for (let number = 1; number <= 7777; number++) {
+      const code = String(number).padStart(4, "0");
+      if (/^[0-7]{4}$/.test(code) && !reserved.has(code) && !used.has(code)) available.push(code);
+    }
+    if (!available.length) { setMessage("No hay códigos SSR disponibles."); return; }
+    const code = available[Math.floor(Math.random() * available.length)];
+    setSsrInputs((current) => ({ ...current, [plan.id]: code }));
+    setMessage(`${plan.callsign}: SSR ${code} asignado; presiona Enter para confirmar.`);
+  };
+
+  const commitSsr = async (plan: Plan) => {
+    const code = (ssrInputs[plan.id] ?? "").trim();
+    if (!/^[0-7]{4}$/.test(code) || ["0000", "7500", "7600", "7700", "7777"].includes(code)) {
+      setMessage("Ingresa un SSR válido de cuatro dígitos octales; los códigos reservados no se pueden asignar.");
+      return;
+    }
+    update(plan, "squawk", code);
+    const job = jobs.current.get(plan.id);
+    if (job) {
+      await flush(plan.id, job);
+      if (!job.error && !Object.keys(job.changes).length) {
+        setSsrInputs((current) => ({ ...current, [plan.id]: "" }));
+        setMessage(`${plan.callsign}: SSR ${code} confirmado en ASSR.`);
+      }
+    }
+  };
+
   const connectPosition = () => {
     if (!selectedPosition) return;
     startTransition(async () => {
@@ -296,7 +327,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 
       <section className="panel overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2"><span className={`rounded-lg border px-2 py-1 mono text-[10px] ${realtimeConnected ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-300" : "border-amber-300/20 bg-amber-300/10 text-amber-200"}`}>{realtimeConnected ? "TIEMPO REAL" : "REINTENTO · 5S"}</span><span className="text-xs text-slate-400">{filtered.length} strips visibles · {positions.length} posiciones online</span></div>
+          <div className="flex flex-wrap items-center gap-2" aria-hidden="true"></div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input aria-label="Buscar vuelo" placeholder="Callsign o aeropuerto" value={search} onChange={(event) => setSearch(event.target.value)} className="input-control h-10 rounded-lg px-3 text-sm"/>
             <select aria-label="Filtrar por posición" value={filter} onChange={(event) => setFilter(event.target.value)} className="input-control h-10 rounded-lg px-3 text-sm">
@@ -335,6 +366,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-sector-handoff">
                       <span>STS</span>
                       <select aria-label={`STS ${plan.callsign}`} className="tm-position-select" value={draft.sector_status} onChange={(event) => update(plan, "sector_status", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") flushPending(plan.id); }}>
+                        <option value=""></option>
                         {["STUP","PUSH","TAXI_DEP","DEP","APP","ARR","TAXI_IN","PARKED"].map((status) => <option key={status} value={status}>{status}</option>)}
                       </select>
                     </div>
@@ -345,8 +377,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-last-cell tm-d3-readout"><span>{draft.cleared_level ? `FL${draft.cleared_level.replace(/^FL/i, "").padStart(3, "0")}` : ""}</span><span>{draft.assigned_speed ? `SPD ${draft.assigned_speed}` : ""}</span></div>
                   </div>
                   <div className="tm-route-column">
-                    <div className="tm-route">{plan.route}</div>
-                    <div className="tm-route tm-route-empty"/>
+                    <div className="tm-route tm-route-entry" title={plan.route}>{plan.route}</div>
                     <div className="tm-route tm-route-empty"/>
                     <div className="tm-remarks">{getVisibleFlightPlanNotes(plan.notes)}</div>
                   </div>
@@ -373,8 +404,8 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                   <button type="button" aria-label="Enviar asignaciones" className="tm-check" onClick={() => flushPending(plan.id)}>✓</button>
                   <button type="button" aria-label="Reiniciar vuelo" className="tm-delete" disabled={pending} onClick={() => startTransition(async () => { const job = jobs.current.get(plan.id); if (job?.timer) window.clearTimeout(job.timer); jobs.current.delete(plan.id); const result = await resetFlightStripAssignments(plan.id); if (!result.ok) { setMessage(result.error ?? "No se pudo reiniciar el vuelo."); return; } setEdits(current => { const next = { ...current }; delete next[plan.id]; return next; }); setPlans(current => current.map(item => item.id === plan.id ? { ...item, squawk: null, strip_notes: null, cleared_level: null, sector_status: "STUP" } : item)); setSsrInputs(current => ({ ...current, [plan.id]: "" })); setMessage(`${plan.callsign}: strip reiniciada.`); })}>DEL</button>
                   <button type="button" aria-label="SSR asignado" className="tm-squawk-button">SQK</button>
-                  <input aria-label="Ingresar SSR" placeholder="----" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const code = (ssrInputs[plan.id] ?? "").trim(); if (/^[0-7]{4}$/.test(code)) { update(plan, "squawk", code); setMessage(`${plan.callsign}: SSR ${code} pendiente de confirmar.`); flushPending(plan.id); } } }} className="tm-assignment tm-ssr-input"/>
-                  <button type="button" aria-label="Enviar SSR" className="tm-req-ssr" onClick={() => { const code = (ssrInputs[plan.id] ?? "").trim(); if (!/^[0-7]{4}$/.test(code)) { setMessage("Ingresa un SSR válido de cuatro dígitos entre 0 y 7."); return; } update(plan, "squawk", code); setMessage(`${plan.callsign}: SSR ${code} pendiente de confirmar.`); }}>REQ SSR</button>
+                  <input aria-label="Ingresar SSR" placeholder="----" value={ssrInputs[plan.id] ?? ""} onChange={(event) => setSsrInputs(current => ({ ...current, [plan.id]: event.target.value.replace(/[^0-7]/g, "").slice(0, 4) }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void commitSsr(plan); } }} className="tm-assignment tm-ssr-input"/>
+                  <button type="button" aria-label="Solicitar SSR" className="tm-req-ssr" onClick={() => requestSsr(plan)}>REQ SSR</button>
                   {job?.error ? <span role="alert" className="tm-error">{job.error}</span> : job && Object.keys(job.changes).length > 0 && <span role="status" className="tm-saving">Guardando…</span>}
                 </div>
               </article>;
