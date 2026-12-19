@@ -144,7 +144,8 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
   if (requested.includes("sector_status")) {
     const value = patch.sector_status.trim().toUpperCase();
     if (value && !SECTOR_STATUSES.includes(value)) return { ok: false, error: "Estado operativo inválido." };
-    values.sector_status = value;
+    // The database and Scope logic require a valid operational state; blank is a UI-only representation of the initial STUP state.
+    values.sector_status = value || "STUP";
   }
   if (requested.includes("squawk")) {
     const value = patch.squawk.trim();
