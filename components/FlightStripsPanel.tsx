@@ -352,6 +352,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
               const editField = (key: keyof EditValues, className = "") => <input aria-label={key} placeholder={key === "strip_notes" ? "Text" : undefined} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className={`strip-input tm-value-input ${className}`}/>;
+              const editRoute = <textarea aria-label="Ruta" rows={2} value={draft.route} onChange={(event) => update(plan, "route", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input tm-route-input"/>
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); flushPending(plan.id); } }} className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               return <article key={plan.id} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
@@ -386,7 +387,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
                     <div className="tm-cell tm-last-cell tm-d3-readout"><span>{plan.cleared_level ? `FL${String(plan.cleared_level).replace(/^FL/i, "").padStart(3, "0")}` : ""}</span><span>{getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed ? `SPD ${getFlightPlanExtraFieldsFromNotes(plan.notes).assignedSpeed}` : ""}</span></div>
                   </div>
                   <div className="tm-route-column">
-                    <div className="tm-route tm-route-entry" title={draft.route}>{editField("route", "tm-route-input")}</div>
+                    <div className="tm-route tm-route-entry" title={draft.route}>{editRoute}</div>
                     <div className="tm-route tm-route-empty"/>
                     <div className="tm-remarks">{getVisibleFlightPlanNotes(plan.notes)}</div>
                   </div>
