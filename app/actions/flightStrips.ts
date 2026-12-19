@@ -99,7 +99,7 @@ export async function disconnectFlightStripPosition() {
 export async function updateFlightPlanStrip(id: string, patch: StripPatch, changed?: (keyof StripPatch)[]) {
   const { controllerName } = await requireAtc();
   const allowed = new Set<keyof StripPatch>([
-    "flight_rules", "flight_level", "alternate", "sector_status",
+    "flight_rules", "flight_level", "alternate", "sector_status", "route",
     "squawk", "strip_notes", "cleared_level", "assigned_speed", "wp",
   ]);
   const requested = Array.from(new Set(changed ?? []));
@@ -123,6 +123,11 @@ export async function updateFlightPlanStrip(id: string, patch: StripPatch, chang
     const value = patch.flight_rules.trim().toUpperCase();
     if (!FLIGHT_RULES.includes(value)) return { ok: false, error: "Reglas de vuelo inválidas." };
     values.flight_rules = value;
+  }
+  if (requested.includes("route")) {
+    const value = patch.route.trim().toUpperCase().slice(0, 160);
+    if (!value) return { ok: false, error: "La ruta no puede quedar vacía." };
+    values.route = value;
   }
   if (requested.includes("flight_level")) {
     const value = patch.flight_level.trim().toUpperCase().replace(/^FL/i, "");
