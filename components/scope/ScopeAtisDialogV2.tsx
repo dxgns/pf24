@@ -95,7 +95,7 @@ async function canPublishAirport(airport: string, controllerName: string) {
   return published.has(airport) || published.size < MAX_PUBLISHED_ATIS;
 }
 
-export default function ScopeAtisDialogV2({ controllerName }: { controllerName: string }) {
+export default function ScopeAtisDialogV2({ controllerName, embedded = false, connectedOverride = false }: { controllerName: string; embedded?: boolean; connectedOverride?: boolean }) {
   const airports = useMemo(() => Object.keys(RUNWAYS).sort(), []);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -145,9 +145,8 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
   }, []);
 
   useEffect(() => {
-    setHost(document.querySelector<HTMLElement>("main.fixed > section"));
+    if (!embedded) { setHost(document.querySelector<HTMLElement>("main.fixed > section")); setConnected(scopeConnected()); } else { setConnected(connectedOverride); }
     setConfigs(readConfigs());
-    setConnected(scopeConnected());
     void refreshPublished();
 
     const guardTopAtis = (event: MouseEvent) => {
@@ -161,8 +160,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
       setOpen((value) => !value);
     };
     const syncConnection = () => window.setTimeout(() => setConnected(scopeConnected()), 0);
-    window.addEventListener("click", guardTopAtis, true);
-    document.addEventListener("click", syncConnection);
+    if (!embedded) { window.addEventListener("click", guardTopAtis, true); document.addEventListener("click", syncConnection); }
 
     const channel = supabase
       .channel("scope-atis-v3")
@@ -174,7 +172,9 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
       document.removeEventListener("click", syncConnection);
       void supabase.removeChannel(channel);
     };
-  }, [refreshPublished]);
+  }, [refreshPublished, embedded, connectedOverride]);
+
+  useEffect(() => { if (embedded) setConnected(connectedOverride); }, [embedded, connectedOverride]);
 
   useEffect(() => {
     if (open) void loadAirport(airport);
@@ -189,7 +189,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
   };
 
   const publishAutomatic = useCallback(async (icao: string, cfg: AirportConfig) => {
-    if (!scopeConnected() || !cfg.active || !cfg.dep || !cfg.arr || !cfg.transAlt || !cfg.transLvl) return false;
+    if (!(embedded ? connected : scopeConnected()) || !cfg.active || !cfg.dep || !cfg.arr || !cfg.transAlt || !cfg.transLvl) return false;
     const latest = await latestAtis(icao);
     const owner = latest?.created_by?.trim() ?? "";
     if (owner && owner !== controllerName) return false;
@@ -215,7 +215,7 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
     if (error) throw error;
     await refreshPublished();
     return true;
-  }, [controllerName, refreshPublished]);
+  }, [controllerName, refreshPublished, embedded, connected]);
 
   useEffect(() => {
     if (!connected) return;
@@ -286,13 +286,13 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
     }
   };
 
-  if (!host || !open) return null;
+  if ((!embedded && !host) || !open) return embedded ? <button type="button" onClick={() => setOpen(true)} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20">ATIS</button> : null;
   const preview = metar
     ? buildText(airport, infoLetter, metar, config)
     : `${airport} ATIS INFO ${infoLetter}... METAR NO DISPONIBLE`;
 
-  return createPortal(
-    <div className="absolute left-1/2 top-1/2 z-[60] w-[620px] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-[#777] bg-[#cecece] font-mono text-[12px] text-[#111] shadow-[0_0_0_1px_#111]" data-pf24-atis-dialog="true">
+  const dialog = (
+    <div className={`${embedded ? "fixed" : "absolute"} left-1/2 top-1/2 z-[60] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-[#777] bg-[#cecece] font-mono text-[12px] text-[#111] shadow-[0_0_0_1px_#111]" data-pf24-atis-dialog="true">
       <div className="h-[25px] px-[5px] pt-[3px] text-[14px]">ATIS dialog</div>
       <div className="grid grid-cols-[305px_1fr] gap-[10px] px-[10px] pb-[12px]">
         <div>
@@ -379,9 +379,9 @@ export default function ScopeAtisDialogV2({ controllerName }: { controllerName: 
           />
         </div>
       </div>
-    </div>,
-    host,
+    </div>
   );
+  return host ? createPortal(dialog, host) : dialog;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
