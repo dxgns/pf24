@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { connectFlightStripPosition, disconnectFlightStripPosition, loadFlightStripData, markFlightStripNotificationRead, resetFlightStripAssignments, updateFlightPlanStrip } from "@/app/actions/flightStrips";
 import { supabase } from "@/lib/supabase";
+import ScopeAtisDialogV2 from "@/components/scope/ScopeAtisDialogV2";
 import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import { getFlightPlanExtraFieldsFromNotes, getGameCallsignFromNotes, getVisibleFlightPlanNotes } from "@/lib/flightPlanGameCallsign";
 
@@ -320,6 +321,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
           ) : (
             <button type="button" onClick={connectPosition} disabled={pending || !selectedPosition} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20 disabled:opacity-50">Conectar</button>
           )}
+          <ScopeAtisDialogV2 controllerName={initialData.controllerName} embedded connectedOverride={Boolean(connectedPosition)} />
           <a href="/dashboard" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-300 hover:border-sky-400 hover:text-sky-300">← Dashboard</a>
         </div>
       </header>
@@ -344,7 +346,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const editRoute = <textarea aria-label="Ruta" rows={2} value={draft.route} onChange={(event) => update(plan, "route", event.target.value)}  className="strip-input tm-value-input tm-route-input"/>
               const editSelect = (key: keyof EditValues, values: string[]) => <select aria-label={key} value={draft[key]} onChange={(event) => update(plan, key, event.target.value)}  className="strip-input tm-value-input">{values.map((value) => <option key={value} value={value}>{key === "flight_rules" ? value.slice(0, 1) : value}</option>)}</select>;
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
-              return <article key={plan.id} onKeyDownCapture={(event) => { if (event.key === "Enter" && !(event.target instanceof HTMLTextAreaElement && event.shiftKey)) { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
+              return <article key={plan.id} tabIndex={0} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.focus(); }} onKeyDownCapture={(event) => { if (event.key === "Enter" && !(event.target instanceof HTMLTextAreaElement && event.shiftKey)) { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
                 <div className="tm-titlebar">
                   <span>TRAFFIC MANAGER</span>
                 </div>
