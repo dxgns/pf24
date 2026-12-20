@@ -292,7 +292,7 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
     : `${airport} ATIS INFO ${infoLetter}... METAR NO DISPONIBLE`;
 
   const dialog = (
-    <div className={`${embedded ? "fixed" : "absolute"} left-1/2 top-1/2 z-[60] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-[#777] bg-[#cecece] font-mono text-[12px] text-[#111] shadow-[0_0_0_1px_#111]" data-pf24-atis-dialog="true">
+    <div className={`${embedded ? "fixed" : "absolute"} left-1/2 top-1/2 z-[60] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-[#777] bg-[#cecece] font-mono text-[12px] text-[#111] shadow-[0_0_0_1px_#111]`} data-pf24-atis-dialog="true">
       <div className="h-[25px] px-[5px] pt-[3px] text-[14px]">ATIS dialog</div>
       <div className="grid grid-cols-[305px_1fr] gap-[10px] px-[10px] pb-[12px]">
         <div>
