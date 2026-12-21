@@ -314,7 +314,6 @@ export default function PFPilotPrototype({
               <p className="mono text-xs tracking-[0.25em] text-sky-300/70">PFPILOT</p>
               <h2 className="mt-2 text-xl font-extrabold">Flight deck</h2>
             </div>
-            <span className="h-3 w-3 rounded-full bg-green-400 shadow-[0_0_16px_rgba(74,222,128,0.8)]" />
           </div>
           <div className="mt-5 grid gap-2 text-xs text-slate-400">
             <div className="flex justify-between"><span>XPDR</span><span className="mono text-slate-200">{xpdrCode} {xpdrMode}</span></div>
