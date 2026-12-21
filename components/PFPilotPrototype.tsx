@@ -76,11 +76,7 @@ const ATIS_FREQUENCIES: Record<string, string> = {
   MDPC: "132.800",
   LCLK: "126.550",
   LCPH: "127.325",
-  GCLP: "118.600",
-  LEMH: "129.155",
   EGKK: "136.525",
-  EGHI: "130.880",
-  EFKT: "133.850",
 };
 
 function latestAtisByAirport(items: AtisMessage[]) {
