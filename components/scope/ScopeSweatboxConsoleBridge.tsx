@@ -35,15 +35,12 @@ type PresenceMeta = {
 };
 
 const RUNWAYS: Record<string, string[]> = {
-  EFKT: ["16", "34"],
   EGKK: ["26L", "08R"],
   EGHC: ["07", "25", "16", "34", "02", "20", "11", "29"],
   EGFF: ["12", "30"],
   EGLC: ["09", "27"],
-  GCLP: ["03L", "03R", "21L", "21R"],
   LCLK: ["22", "04"],
   LCPH: ["11", "29"],
-  LEMH: ["19", "01"],
   LPMA: ["05", "23"],
   MDPC: ["26", "27", "08", "09"],
   MDST: ["11", "29"],
@@ -51,20 +48,16 @@ const RUNWAYS: Record<string, string[]> = {
 };
 
 const COMBINED_RUNWAYS: Record<string, string[]> = {
-  GCLP: ["03L/03R", "21L/21R"],
   MDPC: ["08/09", "26/27"],
 };
 
 const TA_BY_AIRPORT: Record<string, 3000 | 4000> = {
-  EFKT: 3000,
   EGKK: 3000,
   EGHC: 3000,
   EGFF: 3000,
   EGLC: 3000,
-  GCLP: 3000,
   LCLK: 4000,
   LCPH: 4000,
-  LEMH: 3000,
   LPMA: 3000,
   MDPC: 3000,
   MDST: 3000,
