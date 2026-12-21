@@ -40,11 +40,8 @@ const BOT_AIRPORTS = [
   { number: 2, airport: "MDST" },
   { number: 3, airport: "LCLK" },
   { number: 4, airport: "LCPH" },
-  { number: 5, airport: "LEMH" },
-  { number: 6, airport: "GCLP" },
+  // Slots 05, 06, 08 and 09 remain unused.
   { number: 7, airport: "EGKK" },
-  // Slot 08 remains free after EGHI was removed.
-  { number: 9, airport: "EFKT" },
   { number: 10, airport: "PAFA" },
   { number: 11, airport: "LPMA" },
   { number: 12, airport: "EGLC" },
