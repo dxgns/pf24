@@ -135,6 +135,7 @@ export default function PFPilotPrototype({
 
   const [xpdrCode, setXpdrCode] = useState(() => normalizeXpdr(initialPilotXpdr || initialActivePlan?.transponder || "2000") || "2000");
   const [xpdrMode, setXpdrMode] = useState<TransponderMode>(() => getTransponderModeFromNotes(initialActivePlan?.notes));
+  const [xpdrValidationError, setXpdrValidationError] = useState("");
   const xpdrCodeSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [qnh, setQnh] = useState("1013");
@@ -284,11 +285,22 @@ export default function PFPilotPrototype({
     ];
   }, [sessions]);
 
+  function requireValidXpdr() {
+    if (/^[0-7]{4}$/.test(xpdrCode)) {
+      setXpdrValidationError("");
+      return true;
+    }
+    setXpdrValidationError("Debes ingresar un código squawk de exactamente 4 dígitos (0–7) antes de continuar.");
+    return false;
+  }
+
   function selectTool(id: ToolId) {
+    if (!requireValidXpdr()) return;
     setActiveTool((current) => (current === id ? "cabin" : id));
   }
 
   function tune(channel: RadioChannel) {
+    if (!requireValidXpdr()) return;
     if (
       channel.label === activeRadio.label &&
       channel.frequency === activeRadio.frequency
@@ -299,7 +311,7 @@ export default function PFPilotPrototype({
   }
 
   function swapRadios() {
-    if (!standbyRadio) return;
+    if (!requireValidXpdr() || !standbyRadio) return;
     const previousActive = activeRadio;
     setActiveRadio(standbyRadio);
     setStandbyRadio(previousActive);
@@ -354,7 +366,9 @@ export default function PFPilotPrototype({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setCabinTab(tab.id)}
+                  onClick={() => {
+                    if (requireValidXpdr()) setCabinTab(tab.id);
+                  }}
                   className={`rounded-xl border px-3 py-3 mono text-xs font-bold transition ${
                     cabinTab === tab.id
                       ? "border-sky-400 bg-sky-400/10 text-sky-200"
@@ -372,7 +386,11 @@ export default function PFPilotPrototype({
                   <p className="mono text-xs text-slate-500">SQUAWK CODE</p>
                   <input
                     value={xpdrCode}
-                    onChange={(event) => setXpdrCode(normalizeXpdr(event.target.value))}
+                    onChange={(event) => {
+                      const nextCode = normalizeXpdr(event.target.value);
+                      setXpdrCode(nextCode);
+                      if (nextCode.length === 4) setXpdrValidationError("");
+                    }}
                     inputMode="numeric"
                     minLength={4}
                     maxLength={4}
@@ -383,8 +401,12 @@ export default function PFPilotPrototype({
                     placeholder="----"
                     aria-label="Código squawk de cuatro dígitos octales"
                     title="Introduce exactamente cuatro dígitos entre 0 y 7."
-                    className="mono mt-3 w-full rounded-xl border border-sky-400/30 bg-[#020617] px-4 py-4 text-center text-4xl font-bold tracking-[0.35em] text-sky-200 outline-none focus:border-sky-400"
+                    aria-invalid={Boolean(xpdrValidationError)}
+                    className={`mono mt-3 w-full rounded-xl border bg-[#020617] px-4 py-4 text-center text-4xl font-bold tracking-[0.35em] text-sky-200 outline-none focus:border-sky-400 ${xpdrValidationError ? "border-red-500" : "border-sky-400/30"}`}
                   />
+                  {xpdrValidationError && (
+                    <p role="alert" className="mt-3 text-sm text-red-400">{xpdrValidationError}</p>
+                  )}
                 </div>
 
                 <div className="rounded-2xl border border-white/10 bg-slate-950 p-5">
@@ -394,7 +416,9 @@ export default function PFPilotPrototype({
                       <button
                         key={mode}
                         type="button"
-                        onClick={() => setXpdrMode(mode)}
+                        onClick={() => {
+                          if (requireValidXpdr()) setXpdrMode(mode);
+                        }}
                         className={`rounded-xl border px-2 py-4 mono text-xs font-bold ${
                           xpdrMode === mode
                             ? "border-green-400/70 bg-green-400/10 text-green-300"
