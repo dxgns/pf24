@@ -12,20 +12,14 @@ const DIGIT_EN: Record<string, string> = { "0":"zero","1":"one","2":"two","3":"t
 const AIRPORTS: Record<string, { es: string; en: string }> = {
   MDPC: { es: "Aeropuerto Internacional de Punta Cana", en: "Punta Cana International Airport" },
   MDST: { es: "Aeropuerto Internacional del Cibao", en: "Cibao International Airport" },
-  MDAB: { es: "Aeropuerto de Arroyo Barril", en: "Arroyo Barril Airport" },
   LCLK: { es: "Aeropuerto Internacional de Lárnaca", en: "Larnaka International Airport" },
   LCPH: { es: "Aeropuerto Internacional de Pafos", en: "Pafos International Airport" },
-  LCRA: { es: "RAF Akrotiri", en: "RAF Akrotiri" },
-  EGKK: { es: "Aeropuerto de Londres Gatwick", en: "London Gatwick Airport" },
-  EGHI: { es: "Aeropuerto de Southampton", en: "Southampton Airport" },
-  LEMH: { es: "Aeropuerto de Menorca", en: "Menorca Airport" },
-  GCLP: { es: "Aeropuerto de Gran Canaria", en: "Gran Canaria Airport" },
-  EFKT: { es: "Aeropuerto de Kittilä", en: "Kittilä Airport" },
   PAFA: { es: "Aeropuerto Internacional de Fairbanks", en: "Fairbanks International Airport" },
-  LPMA: { es: "Aeropuerto de Madeira", en: "Madeira Airport" },
-  EGLC: { es: "Aeropuerto de la Ciudad de Londres", en: "London City Airport" },
   EGHC: { es: "Aeropuerto de Land's End", en: "Land's End Airport" },
   EGFF: { es: "Aeropuerto de Cardiff", en: "Cardiff Airport" },
+  EGLC: { es: "Aeropuerto de la Ciudad de Londres", en: "London City Airport" },
+  EGKK: { es: "Aeropuerto de Londres Gatwick", en: "London Gatwick Airport" },
+  LPMA: { es: "Aeropuerto de Madeira", en: "Madeira Airport" },
 };
 
 export type AtisSpeechData = {
