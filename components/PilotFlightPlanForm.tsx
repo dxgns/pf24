@@ -15,8 +15,7 @@ const AIRCRAFT_TYPES = [
 ];
 
 const AIRPORTS = [
-  "LCLK", "LCPH", "LCRA", "MDAB", "MDCR", "MDST", "MDPC",
-  "EFKT", "MTCA", "GCLP", "LEMH", "EGKK", "EGHI",
+  "MDPC", "MDST", "MTCA", "MDCR", "MDAB", "LCLK", "LCPH", "LCRA", "PAFA", "EGHC", "X2BH", "EGCK", "EGHJ", "EGFF", "EGLC", "EGKK", "LPMA",
 ];
 
 function formatFuelDuration(value: string) {
