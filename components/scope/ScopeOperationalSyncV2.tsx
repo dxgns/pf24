@@ -70,9 +70,16 @@ const STATUS_DISPLAY: Record<string, string> = {
 };
 
 const RUNWAYS: Record<string, string[]> = {
-  EFKT: ["16", "34"], EGHI: ["20", "02"], EGKK: ["26L", "08R"], GCLP: ["03L", "03R", "21L", "21R"],
-  LCLK: ["22", "04"], LCPH: ["11", "29"], LCRA: ["10", "28"], LEMH: ["19", "01"], MDAB: ["11", "29"],
-  MDCR: ["12", "30"], MDPC: ["26", "27", "08", "09"], MDST: ["11", "29"], MTCA: ["26", "08"],
+  EGKK: ["26L", "08R"],
+  EGHC: ["07", "25", "16", "34", "02", "20", "11", "29"],
+  EGFF: ["12", "30"],
+  EGLC: ["09", "27"],
+  LCLK: ["22", "04"],
+  LCPH: ["11", "29"],
+  LPMA: ["05", "23"],
+  MDPC: ["26", "27", "08", "09"],
+  MDST: ["11", "29"],
+  PAFA: ["02L", "20R", "02R", "20L"],
 };
 
 const PROCEDURES: Record<string, Record<string, ProcedureSet>> = {
