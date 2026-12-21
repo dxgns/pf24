@@ -15,22 +15,18 @@ const STORAGE_KEY = "pf24_scope_atis_configs_v1";
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_PUBLISHED_ATIS = 5;
 const RUNWAYS: Record<string, string[]> = {
-  EFKT: ["16", "34"],
   EGKK: ["26L", "08R"],
   EGHC: ["07", "25", "16", "34", "02", "20", "11", "29"],
   EGFF: ["12", "30"],
   EGLC: ["09", "27"],
-  GCLP: ["03L", "03R", "21L", "21R"],
   LCLK: ["22", "04"],
   LCPH: ["11", "29"],
-  LEMH: ["19", "01"],
   LPMA: ["05", "23"],
   MDPC: ["26", "27", "08", "09"],
   MDST: ["11", "29"],
   PAFA: ["02L", "20R", "02R", "20L"],
 };
 const COMBINED_RUNWAYS: Record<string, string[]> = {
-  GCLP: ["03L/03R", "21L/21R"],
   MDPC: ["08/09", "26/27"],
 };
 
