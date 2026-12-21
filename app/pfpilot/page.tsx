@@ -116,10 +116,6 @@ export default async function PFPilotPage() {
                 Entorno modular de vuelo para pilotos PF24. Las herramientas se abren por apartado para mantener la pantalla limpia durante la operación.
               </p>
             </div>
-            <div className="rounded-2xl border border-green-400/20 bg-green-400/5 px-4 py-3">
-              <p className="mono text-[10px] text-green-300/70">SYSTEM</p>
-              <p className="mono mt-1 text-sm font-bold text-green-300">PROTOTYPE ONLINE</p>
-            </div>
           </div>
         </div>
 
