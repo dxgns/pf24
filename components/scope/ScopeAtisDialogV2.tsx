@@ -9,6 +9,7 @@ type AirportConfig = { active: boolean; dep: string; arr: string; approach: stri
 type ConfigMap = Record<string, AirportConfig>;
 type LatestAtis = { info_letter: string; created_at: string; created_by: string | null };
 type PublishedAtis = Record<string, { letter: string; createdBy: string }>;
+type ActiveAtis = { airport: string; letter: string; fullText: string; createdAt: string; createdBy: string };
 
 const STORAGE_KEY = "pf24_scope_atis_configs_v1";
 const HOUR_MS = 60 * 60 * 1000;
@@ -106,6 +107,7 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
   const [metar, setMetar] = useState("");
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<PublishedAtis>({});
+  const [activeMessages, setActiveMessages] = useState<ActiveAtis[]>([]);
 
   const config = configs[airport] ?? emptyConfig();
   const runwayOptions = [...(RUNWAYS[airport] ?? []), ...(COMBINED_RUNWAYS[airport] ?? [])];
@@ -117,18 +119,18 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
   const refreshPublished = useCallback(async () => {
     const { data } = await supabase
       .from("atis_messages")
-      .select("airport_icao,info_letter,created_at,created_by")
+      .select("airport_icao,info_letter,created_at,created_by,full_text")
       .order("created_at", { ascending: false });
     const map: PublishedAtis = {};
+    const messages: ActiveAtis[] = [];
     for (const row of data ?? []) {
       const icao = String(row.airport_icao ?? "").toUpperCase();
       if (!icao || map[icao]) continue;
-      map[icao] = {
-        letter: String(row.info_letter ?? "A"),
-        createdBy: String(row.created_by ?? ""),
-      };
+      map[icao] = { letter: String(row.info_letter ?? "A"), createdBy: String(row.created_by ?? "") };
+      messages.push({ airport: icao, letter: String(row.info_letter ?? "A"), fullText: String(row.full_text ?? ""), createdAt: String(row.created_at ?? ""), createdBy: String(row.created_by ?? "") });
     }
     setPublished(map);
+    setActiveMessages(messages);
   }, []);
 
   const loadAirport = useCallback(async (icao: string) => {
@@ -286,7 +288,7 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
     }
   };
 
-  if ((!embedded && !host) || !open) return embedded ? <button type="button" onClick={() => setOpen(true)} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20">ATIS</button> : null;
+  if (!embedded && (!host || !open)) return null;
   const preview = metar
     ? buildText(airport, infoLetter, metar, config)
     : `${airport} ATIS INFO ${infoLetter}... METAR NO DISPONIBLE`;
@@ -381,7 +383,25 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
       </div>
     </div>
   );
-  return host ? createPortal(dialog, host) : dialog;
+  if (embedded) return (
+    <aside className="panel min-w-0 overflow-hidden rounded-2xl">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-4">
+        <div><p className="mono text-[10px] tracking-[0.2em] text-sky-300/70">PF24 · INFORMACIÓN</p><h2 className="mt-1 text-lg font-bold text-white">ATIS activos</h2></div>
+        <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-xs font-semibold text-sky-100 hover:bg-sky-300/20">Gestionar ATIS</button>
+      </div>
+      <div className="space-y-3 p-3">
+        {activeMessages.length === 0 ? <p className="rounded-xl border border-white/10 px-3 py-6 text-center text-sm text-slate-400">No hay ATIS publicados.</p> : activeMessages.map((item) => (
+          <article key={item.airport} className="rounded-xl border border-white/10 bg-slate-950/70 p-3">
+            <div className="flex items-center justify-between gap-2"><strong className="mono text-base text-sky-200">{item.airport}</strong><span className="mono rounded-md border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[10px] text-emerald-200">INFO {item.letter}</span></div>
+            <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-300">{item.fullText || "Texto ATIS no disponible."}</p>
+            <p className="mt-2 border-t border-white/5 pt-2 text-[10px] text-slate-500">{item.createdBy || "PF24"} · {item.createdAt ? new Date(item.createdAt).toISOString().slice(11,16) + "Z" : ""}</p>
+          </article>
+        ))}
+      </div>
+      {open && dialog}
+    </aside>
+  );
+  return host ? createPortal(dialog, host) : null;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
