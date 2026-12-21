@@ -323,12 +323,12 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
           ) : (
             <button type="button" onClick={connectPosition} disabled={pending || !selectedPosition} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20 disabled:opacity-50">Conectar</button>
           )}
-          <ScopeAtisDialogV2 controllerName={initialData.controllerName} embedded connectedOverride={Boolean(connectedPosition)} />
           <a href="/dashboard" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-300 hover:border-sky-400 hover:text-sky-300">← Dashboard</a>
         </div>
       </header>
 
-      <section className="panel overflow-hidden rounded-2xl">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+      <section className="panel min-w-0 overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2" aria-hidden="true"></div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -416,6 +416,8 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
           </div>}
 
       </section>
+      <ScopeAtisDialogV2 controllerName={initialData.controllerName} embedded connectedOverride={Boolean(connectedPosition)} />
+      </div>
     </section>
   </main>;
 }
