@@ -545,3 +545,15 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .tm-strip .tm-procedure {
   background: #484848 !important;
 }
+
+
+/* Scale the fixed-width Traffic Manager strip to the available column width. */
+.flight-strips-list {
+  container-type: inline-size;
+  min-width: 0;
+}
+@container (max-width: 871px) {
+  .flight-strips-list > .flight-strip.tm-strip {
+    zoom: calc(100cqw / 872px);
+  }
+}
