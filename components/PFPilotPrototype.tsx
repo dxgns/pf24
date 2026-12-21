@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import PilotFlightPlanForm from "@/components/PilotFlightPlanForm";
 import PilotFlightPlans from "@/components/PilotFlightPlans";
-import PFPilotGuidanceDirector from "@/components/PFPilotGuidanceDirector";
 import { supabase } from "@/lib/supabase";
 import { ATC_FREQUENCIES, ATC_SECTOR_NAMES } from "@/lib/atcFrequencies";
 import {
@@ -12,10 +11,9 @@ import {
   setPilotTransponderStateInNotes,
 } from "@/lib/flightPlanGameCallsign";
 
-type ToolId = "cabin" | "flightplan" | "atis" | "frequencies" | "chat";
-type CabinTab = "xpdr" | "altimeter" | "autopilot" | "warning";
+type ToolId = "cabin" | "flightplan" | "atis" | "frequencies";
+type CabinTab = "xpdr" | "altimeter";
 type TransponderMode = "OFF" | "STBY" | "ON" | "ALT";
-type WarningTest = "NONE" | "TA" | "RA" | "TERRAIN";
 type PressureUnit = "HPA" | "INHG";
 
 type ATCSession = {
@@ -47,14 +45,6 @@ type RadioChannel = {
   kind: "ATC" | "UNICOM" | "ATIS";
 };
 
-type ChatMessage = {
-  id: string;
-  sender: string;
-  channel: string;
-  text: string;
-  time: string;
-};
-
 type PilotPlan = {
   id: string;
   callsign: string;
@@ -74,14 +64,11 @@ const TOOLS: Array<{ id: ToolId; label: string; subtitle: string }> = [
   { id: "flightplan", label: "FLIGHT PLAN", subtitle: "Plan operacional" },
   { id: "atis", label: "ATIS", subtitle: "Información activa" },
   { id: "frequencies", label: "FREQUENCIES", subtitle: "Radio / sectores" },
-  { id: "chat", label: "CHATBOX", subtitle: "Mensajería" },
 ];
 
 const CABIN_TABS: Array<{ id: CabinTab; label: string }> = [
   { id: "xpdr", label: "TRANSPONDER" },
   { id: "altimeter", label: "ALTIMETER" },
-  { id: "autopilot", label: "PILOTO AUTOMÁTICO" },
-  { id: "warning", label: "WARNING" },
 ];
 
 const ATIS_FREQUENCIES: Record<string, string> = {
@@ -106,10 +93,6 @@ function latestAtisByAirport(items: AtisMessage[]) {
       return acc;
     }, {})
   );
-}
-
-function formatUtc(date = new Date()) {
-  return `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}Z`;
 }
 
 function normalizeXpdr(value: string) {
@@ -158,8 +141,6 @@ export default function PFPilotPrototype({
   const [qnhUnit, setQnhUnit] = useState<PressureUnit>("HPA");
   const [isStd, setIsStd] = useState(true);
 
-  const [warningTest, setWarningTest] = useState<WarningTest>("NONE");
-
   const [activeRadio, setActiveRadio] = useState<RadioChannel>({
     label: "UNICOM",
     frequency: "122.800",
@@ -167,18 +148,7 @@ export default function PFPilotPrototype({
   });
   const [standbyRadio, setStandbyRadio] = useState<RadioChannel | null>(null);
 
-  const [chatMode, setChatMode] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
-  const [chatTarget, setChatTarget] = useState("");
-  const [chatText, setChatText] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      sender: "SYSTEM",
-      channel: "UNICOM",
-      text: "PFPilot ChatBox prototype ready. Realtime transport will be connected in the next phase.",
-      time: formatUtc(),
-    },
-  ]);
+
 
   useEffect(() => {
     async function refreshSessions() {
@@ -335,25 +305,8 @@ export default function PFPilotPrototype({
     setStandbyRadio(previousActive);
   }
 
-  function sendChatMessage() {
-    const text = chatText.trim();
-    if (!text) return;
-    const channel = chatMode === "PUBLIC" ? activeRadio.label : chatTarget.trim() || "PRIVATE";
-    setMessages((current) => [
-      ...current,
-      {
-        id: `${Date.now()}-${current.length}`,
-        sender: pilotName || "PILOT",
-        channel,
-        text,
-        time: formatUtc(),
-      },
-    ]);
-    setChatText("");
-  }
-
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div data-pilot-name={pilotName} className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="space-y-4">
         <div className="panel rounded-3xl p-5">
           <div className="flex items-center justify-between gap-3">
@@ -367,7 +320,6 @@ export default function PFPilotPrototype({
             <div className="flex justify-between"><span>XPDR</span><span className="mono text-slate-200">{xpdrCode} {xpdrMode}</span></div>
             <div className="flex justify-between"><span>ALT</span><span className="mono text-slate-200">{isStd ? `STD ${qnh} ${qnhUnit}` : `${qnh} ${qnhUnit}`}</span></div>
             <div className="flex justify-between"><span>RADIO</span><span className="mono text-sky-300">{activeRadio.frequency}</span></div>
-            <div className="flex justify-between"><span>WARNING</span><span className={warningTest === "NONE" ? "mono text-green-300" : "mono text-amber-300"}>{warningTest === "NONE" ? "NORMAL" : warningTest}</span></div>
           </div>
         </div>
 
@@ -398,7 +350,7 @@ export default function PFPilotPrototype({
       <section className="min-w-0">
         {activeTool === "cabin" && (
           <ToolWindow title="CABIN" subtitle="Principal flight tools">
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2">
               {CABIN_TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -505,50 +457,6 @@ export default function PFPilotPrototype({
               </div>
             )}
 
-            {cabinTab === "autopilot" && (
-              <PFPilotGuidanceDirector plan={pilotPlan} />
-            )}
-
-            {cabinTab === "warning" && (
-              <div className="mt-6 grid gap-5 xl:grid-cols-[1fr_.9fr]">
-                <div className="rounded-2xl border border-white/10 bg-slate-950 p-5">
-                  <p className="mono text-xs text-slate-500">CONFLICT PARAMETERS</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <Metric label="HORIZONTAL" value="1.5 NM" />
-                    <Metric label="IFR VERTICAL" value="800 FT" />
-                    <Metric label="VFR / MIXED" value="250 FT" />
-                  </div>
-                  <div className="mt-5 rounded-xl border border-white/10 bg-[#020617] p-4 text-sm text-slate-400">
-                    La lógica final reutilizará el detector del Scope con estos mínimos reducidos y exclusión de tráfico en tierra.
-                  </div>
-                </div>
-
-                <div className={`rounded-2xl border p-5 ${warningTest === "NONE" ? "border-green-400/30 bg-green-400/5" : warningTest === "RA" || warningTest === "TERRAIN" ? "border-red-400/60 bg-red-400/10" : "border-amber-400/60 bg-amber-400/10"}`}>
-                  <p className="mono text-xs text-slate-500">WARNING DISPLAY TEST</p>
-                  <p className={`mono mt-4 text-4xl font-extrabold ${warningTest === "NONE" ? "text-green-300" : warningTest === "RA" || warningTest === "TERRAIN" ? "text-red-300" : "text-amber-300"}`}>
-                    {warningTest === "NONE" ? "NORMAL" : warningTest}
-                  </p>
-                  <p className="mt-2 min-h-10 text-sm text-slate-300">
-                    {warningTest === "TA" && "TRAFFIC · TRAFFIC"}
-                    {warningTest === "RA" && "RESOLUTION ADVISORY · FOLLOW RA"}
-                    {warningTest === "TERRAIN" && "TERRAIN · PULL UP"}
-                    {warningTest === "NONE" && "No active warning."}
-                  </p>
-                  <div className="mt-5 grid grid-cols-4 gap-2">
-                    {(["NONE", "TA", "RA", "TERRAIN"] as WarningTest[]).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setWarningTest(value)}
-                        className="rounded-lg border border-white/10 bg-[#020617] px-2 py-2 mono text-[10px] font-bold text-slate-300 hover:border-sky-400/40"
-                      >
-                        {value === "NONE" ? "RESET" : value}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
           </ToolWindow>
         )}
 
@@ -685,78 +593,6 @@ export default function PFPilotPrototype({
           </ToolWindow>
         )}
 
-        {activeTool === "chat" && (
-          <ToolWindow title="CHATBOX" subtitle="Public and private text channels">
-            <div className="grid gap-5 xl:grid-cols-[240px_1fr]">
-              <div className="rounded-2xl border border-white/10 bg-slate-950 p-4">
-                <p className="mono text-xs text-slate-500">CHANNEL MODE</p>
-                <div className="mt-3 grid gap-2">
-                  {(["PUBLIC", "PRIVATE"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setChatMode(mode)}
-                      className={`rounded-xl border px-3 py-3 mono text-xs font-bold ${chatMode === mode ? "border-sky-400 bg-sky-400/10 text-sky-200" : "border-white/10 bg-[#020617] text-slate-400"}`}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
-                {chatMode === "PUBLIC" ? (
-                  <div className="mt-4 rounded-xl border border-white/10 bg-[#020617] p-3">
-                    <p className="mono text-[10px] text-slate-500">CURRENT CHANNEL</p>
-                    <p className="mono mt-1 text-sm font-bold text-sky-300">{activeRadio.label}</p>
-                  </div>
-                ) : (
-                  <div className="mt-4">
-                    <label className="mono text-[10px] text-slate-500">ACTIVE USER / CALLSIGN</label>
-                    <input
-                      value={chatTarget}
-                      onChange={(event) => setChatTarget(event.target.value.toUpperCase())}
-                      placeholder="N123PF"
-                      className="mono mt-2 w-full rounded-xl border border-white/10 bg-[#020617] px-3 py-3 text-sm text-white outline-none focus:border-sky-400"
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950">
-                <div className="h-[360px] space-y-3 overflow-y-auto p-4">
-                  {messages.map((message) => (
-                    <div key={message.id} className="rounded-xl border border-white/10 bg-[#020617] p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="mono text-[10px] font-bold text-sky-300">{message.sender} · {message.channel}</p>
-                        <span className="mono text-[10px] text-slate-600">{message.time}</span>
-                      </div>
-                      <p className="mt-2 text-sm text-slate-300">{message.text}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="border-t border-white/10 p-3">
-                  <div className="flex gap-2">
-                    <input
-                      value={chatText}
-                      onChange={(event) => setChatText(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") sendChatMessage();
-                      }}
-                      placeholder={chatMode === "PUBLIC" ? `Mensaje en ${activeRadio.label}` : "Mensaje privado"}
-                      className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
-                    />
-                    <button
-                      type="button"
-                      onClick={sendChatMessage}
-                      className="rounded-xl border border-sky-400/50 bg-sky-400/10 px-4 mono text-xs font-bold text-sky-200"
-                    >
-                      SEND
-                    </button>
-                  </div>
-                  <p className="mt-2 text-[10px] text-slate-600">Prototype: messages are local to this browser until the PF24 realtime chat transport is connected.</p>
-                </div>
-              </div>
-            </div>
-          </ToolWindow>
-        )}
       </section>
     </div>
   );
@@ -781,15 +617,6 @@ function ToolWindow({
         <p className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{subtitle}</p>
       </div>
       {children}
-    </div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-[#020617] p-4">
-      <p className="mono text-[10px] text-slate-500">{label}</p>
-      <p className="mono mt-2 text-xl font-bold text-sky-300">{value}</p>
     </div>
   );
 }
