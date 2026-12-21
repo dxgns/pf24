@@ -340,7 +340,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
           </div>
         </div>
         {filtered.length === 0 ? <div className="px-6 py-16 text-center"><span aria-hidden="true" className="mx-auto text-2xl text-slate-500">✈</span><p className="mt-3 font-semibold text-white">No hay planes activos</p><p className="mt-1 text-sm text-slate-400">Los nuevos planes aparecerán aquí automáticamente.</p></div> :
-          <div className="space-y-3 overflow-x-auto p-3">
+          <div className="flight-strips-list w-full min-w-0 space-y-3 p-3">
             {filtered.map((plan) => {
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
