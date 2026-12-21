@@ -17,10 +17,10 @@ type RunwayState = Record<string, RunwaySelection>;
 type MetarEntry = { raw: string | null; loading: boolean; error: boolean };
 
 const AIRPORT_NAMES: Record<string, string> = {
-  LCLK: "Larnaca", LCPH: "Paphos", LCRA: "Akrotiri", MDPC: "Punta Cana", MDST: "Santiago",
-  MDAB: "Arroyo Barril", MDCR: "Cabo Rojo", MTCA: "Les Cayes", GCLP: "Gran Canaria",
-  LEMH: "Menorca", EGKK: "Gatwick", EGHI: "Southampton", EFKT: "Kittilä",
-  PAFA: "Fairbanks", LPMA: "Madeira", EGLC: "London City", EGHC: "Land's End", EGFF: "Cardiff",
+  MDPC: "Punta Cana", MDST: "Santiago", MTCA: "Les Cayes", MDCR: "Cabo Rojo", MDAB: "Arroyo Barril",
+  LCLK: "Larnaca", LCPH: "Paphos", LCRA: "Akrotiri", PAFA: "Fairbanks", EGHC: "Land's End",
+  X2BH: "X2BH", EGCK: "Caernarfon", EGHJ: "Bembridge", EGFF: "Cardiff", EGLC: "London City",
+  EGKK: "Gatwick", LPMA: "Madeira",
 };
 const FACILITY_INFO: Record<FacilityCode, string> = { DEL: "AUTORIZACIONES/DELIVERY", GND: "SUPERFICIE/GROUND", TWR: "TORRE/TOWER", APP: "APROXIMACION/APPROACH", CTR: "CENTRO/CENTER" };
 const FACILITY_LABELS: Array<{ value: FacilityCode; label: string }> = [
@@ -38,20 +38,44 @@ const DEFAULT_WINDOWS: Record<WindowKey, WindowState> = {
 };
 const WINDOW_WIDTHS: Record<WindowKey, number> = { sector: 462, taxi: 190, timer: 178, holds: 232, freq: 134, metar: 330 };
 const RUNWAYS: Array<{ airport: string; runway: string }> = [
-  { airport: "EFKT", runway: "16" }, { airport: "EFKT", runway: "34" }, { airport: "EGHI", runway: "20" }, { airport: "EGHI", runway: "02" },
-  { airport: "EGKK", runway: "26L" }, { airport: "EGKK", runway: "08R" }, { airport: "GCLP", runway: "03L" }, { airport: "GCLP", runway: "03R" },
-  { airport: "GCLP", runway: "21L" }, { airport: "GCLP", runway: "21R" }, { airport: "LCLK", runway: "22" }, { airport: "LCLK", runway: "04" },
-  { airport: "LCPH", runway: "11" }, { airport: "LCPH", runway: "29" }, { airport: "LCRA", runway: "10" }, { airport: "LCRA", runway: "28" },
-  { airport: "LEMH", runway: "19" }, { airport: "LEMH", runway: "01" }, { airport: "MDAB", runway: "11" }, { airport: "MDAB", runway: "29" },
-  { airport: "MDCR", runway: "12" }, { airport: "MDCR", runway: "30" }, { airport: "MDPC", runway: "26" }, { airport: "MDPC", runway: "27" },
-  { airport: "MDPC", runway: "08" }, { airport: "MDPC", runway: "09" }, { airport: "MDST", runway: "11" }, { airport: "MDST", runway: "29" },
-  { airport: "MTCA", runway: "26" }, { airport: "MTCA", runway: "08" },
-  { airport: "PAFA", runway: "02L" }, { airport: "PAFA", runway: "20R" }, { airport: "PAFA", runway: "02R" }, { airport: "PAFA", runway: "20L" },
-  { airport: "LPMA", runway: "05" }, { airport: "LPMA", runway: "23" },
-  { airport: "EGLC", runway: "09" }, { airport: "EGLC", runway: "27" },
-  { airport: "EGHC", runway: "02" }, { airport: "EGHC", runway: "20" }, { airport: "EGHC", runway: "07" }, { airport: "EGHC", runway: "25" },
-  { airport: "EGHC", runway: "11" }, { airport: "EGHC", runway: "29" }, { airport: "EGHC", runway: "16" }, { airport: "EGHC", runway: "34" },
-  { airport: "EGFF", runway: "12" }, { airport: "EGFF", runway: "30" },
+  { airport: "MDPC", runway: "26" },
+  { airport: "MDPC", runway: "27" },
+  { airport: "MDPC", runway: "08" },
+  { airport: "MDPC", runway: "09" },
+  { airport: "MDST", runway: "11" },
+  { airport: "MDST", runway: "29" },
+  { airport: "MTCA", runway: "26" },
+  { airport: "MTCA", runway: "08" },
+  { airport: "MDCR", runway: "12" },
+  { airport: "MDCR", runway: "30" },
+  { airport: "MDAB", runway: "11" },
+  { airport: "MDAB", runway: "29" },
+  { airport: "LCLK", runway: "22" },
+  { airport: "LCLK", runway: "04" },
+  { airport: "LCPH", runway: "11" },
+  { airport: "LCPH", runway: "29" },
+  { airport: "LCRA", runway: "10" },
+  { airport: "LCRA", runway: "28" },
+  { airport: "PAFA", runway: "02L" },
+  { airport: "PAFA", runway: "20R" },
+  { airport: "PAFA", runway: "02R" },
+  { airport: "PAFA", runway: "20L" },
+  { airport: "EGHC", runway: "02" },
+  { airport: "EGHC", runway: "20" },
+  { airport: "EGHC", runway: "07" },
+  { airport: "EGHC", runway: "25" },
+  { airport: "EGHC", runway: "11" },
+  { airport: "EGHC", runway: "29" },
+  { airport: "EGHC", runway: "16" },
+  { airport: "EGHC", runway: "34" },
+  { airport: "EGFF", runway: "12" },
+  { airport: "EGFF", runway: "30" },
+  { airport: "EGLC", runway: "09" },
+  { airport: "EGLC", runway: "27" },
+  { airport: "EGKK", runway: "26L" },
+  { airport: "EGKK", runway: "08R" },
+  { airport: "LPMA", runway: "05" },
+  { airport: "LPMA", runway: "23" },
 ];
 const DEFAULT_RUNWAY_STATE: RunwayState = Object.fromEntries(RUNWAYS.map(({ airport, runway }) => [`${airport}-${runway}`, { active: false, dep: false, arr: false }]));
 
