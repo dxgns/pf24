@@ -294,95 +294,86 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
     : `${airport} ATIS INFO ${infoLetter}... METAR NO DISPONIBLE`;
 
   const dialog = (
-    <div className={`${embedded ? "fixed" : "absolute"} left-1/2 top-1/2 z-[60] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-[#777] bg-[#cecece] font-mono text-[12px] text-[#111] shadow-[0_0_0_1px_#111]`} data-pf24-atis-dialog="true">
-      <div className="h-[25px] px-[5px] pt-[3px] text-[14px]">ATIS dialog</div>
-      <div className="grid grid-cols-[305px_1fr] gap-[10px] px-[10px] pb-[12px]">
-        <div>
-          <div className="mb-[16px] flex items-center justify-between pt-[22px]">
-            <label className="flex items-center gap-[8px] text-[16px]">
-              <span>ATIS Active</span>
-              <button
-                type="button"
-                disabled={airportLockedByOther}
-                onClick={() => void setActive(!config.active)}
-                className="relative h-[28px] w-[28px] overflow-hidden bg-[#efefef] disabled:opacity-40"
-              >
-                {config.active && <>
-                  <span className="absolute left-[3px] top-[13px] h-[2px] w-[22px] rotate-45 bg-[#111]"/>
-                  <span className="absolute left-[3px] top-[13px] h-[2px] w-[22px] -rotate-45 bg-[#111]"/>
-                </>}
-              </button>
-            </label>
-            <div className="flex items-center gap-[7px] text-[16px]">
-              <span>ATIS Letter</span>
-              <button
-                type="button"
-                disabled={airportLockedByOther}
-                onClick={() => setInfoLetter((value) => previousLetter(value))}
-                onContextMenu={(event) => { event.preventDefault(); if (!airportLockedByOther) setInfoLetter((value) => nextLetter(value)); }}
-                title="Click izquierdo: letra anterior · Click derecho: letra siguiente"
-                className="flex h-[28px] w-[28px] items-center justify-center bg-[#efefef] text-[24px] disabled:opacity-40"
-              >{infoLetter}</button>
+    <div className={`fixed left-1/2 top-1/2 z-[60] max-h-[calc(100vh-24px)] w-[min(760px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overflow-x-hidden border border-[#777] bg-[#555] font-[Arial,Tahoma,sans-serif] text-[12px] text-[#f4f4f4] shadow-[0_8px_32px_rgba(0,0,0,0.55)]`} data-pf24-atis-dialog="true">
+      <div className="flex h-[24px] items-center justify-between border-b border-[#777] bg-[#696969] px-2">
+        <span className="font-bold tracking-wide">PF24 · ATIS CONFIGURATION</span>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar ATIS" className="flex h-[18px] w-[22px] items-center justify-center border border-[#999] bg-[#555] font-bold hover:bg-[#444]">×</button>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-3 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section className="min-w-0">
+          <div className="mb-2 grid grid-cols-[1fr_1fr] gap-2">
+            <div className="flex min-h-[34px] items-center justify-between border border-[#777] bg-[#4b4b4b] px-2">
+              <span className="font-bold">ATIS ACTIVE</span>
+              <button type="button" disabled={airportLockedByOther} onClick={() => void setActive(!config.active)} aria-pressed={config.active} className={`h-[20px] min-w-[54px] border border-[#999] px-2 font-bold disabled:opacity-40 ${config.active ? "bg-[#d6e7d2] text-[#172417]" : "bg-[#3c3c3c] text-[#ddd]"}`}>{config.active ? "ON" : "OFF"}</button>
+            </div>
+            <div className="flex min-h-[34px] items-center justify-between border border-[#777] bg-[#4b4b4b] px-2">
+              <span className="font-bold">INFO LETTER</span>
+              <div className="flex items-center gap-1">
+                <button type="button" disabled={airportLockedByOther} onClick={() => setInfoLetter((value) => previousLetter(value))} className="h-[22px] w-[22px] border border-[#888] bg-[#333] disabled:opacity-40">−</button>
+                <span className="flex h-[22px] min-w-[28px] items-center justify-center border border-[#999] bg-[#ececec] font-bold text-[#111]">{infoLetter}</span>
+                <button type="button" disabled={airportLockedByOther} onClick={() => setInfoLetter((value) => nextLetter(value))} className="h-[22px] w-[22px] border border-[#888] bg-[#333] disabled:opacity-40">+</button>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-[9px]">
-            <Field label="Airport">
-              <select value={airport} onChange={(e) => setAirport(e.target.value)} className="h-[23px] w-full bg-[#ececec] px-[4px] outline-none">
+          <div className="space-y-[7px]">
+            <Field label="AIRPORT">
+              <select value={airport} onChange={(e) => setAirport(e.target.value)} className="h-[25px] w-full min-w-0 border border-[#777] bg-[#484848] px-2 text-[#fff] outline-none focus:border-[#bbb]">
                 {airports.map((icao) => <option key={icao}>{icao}</option>)}
               </select>
             </Field>
-            <Field label="Runway DEP">
-              <select disabled={airportLockedByOther} value={config.dep} onChange={(e) => patch({ dep: e.target.value })} className="h-[23px] w-full bg-[#ececec] px-[4px] outline-none disabled:opacity-60">
+            <Field label="RUNWAY DEP">
+              <select disabled={airportLockedByOther} value={config.dep} onChange={(e) => patch({ dep: e.target.value })} className="h-[25px] w-full min-w-0 border border-[#777] bg-[#484848] px-2 text-[#fff] outline-none focus:border-[#bbb] disabled:opacity-50">
                 <option value="" />{runwayOptions.map((value) => <option key={value}>{value}</option>)}
               </select>
             </Field>
-            <Field label="Runway ARR">
-              <select disabled={airportLockedByOther} value={config.arr} onChange={(e) => patch({ arr: e.target.value })} className="h-[23px] w-full bg-[#ececec] px-[4px] outline-none disabled:opacity-60">
+            <Field label="RUNWAY ARR">
+              <select disabled={airportLockedByOther} value={config.arr} onChange={(e) => patch({ arr: e.target.value })} className="h-[25px] w-full min-w-0 border border-[#777] bg-[#484848] px-2 text-[#fff] outline-none focus:border-[#bbb] disabled:opacity-50">
                 <option value="" />{runwayOptions.map((value) => <option key={value}>{value}</option>)}
               </select>
             </Field>
-            <Field label="Appr Procedures">
-              <input disabled={airportLockedByOther} value={config.approach} maxLength={15} onChange={(e) => patch({ approach: e.target.value.toUpperCase().slice(0, 15) })} className="h-[23px] w-full bg-[#ececec] px-[4px] uppercase outline-none disabled:opacity-60" />
+            <Field label="APPROACH">
+              <input disabled={airportLockedByOther} value={config.approach} maxLength={15} onChange={(e) => patch({ approach: e.target.value.toUpperCase().slice(0, 15) })} className="h-[25px] w-full min-w-0 border border-[#777] bg-[#484848] px-2 text-[#fff] uppercase outline-none focus:border-[#bbb] disabled:opacity-50" />
             </Field>
           </div>
 
-          <div className="mt-[22px] grid grid-cols-2 gap-[12px]">
-            <label className="grid gap-[5px] text-center text-[16px]">
-              <span>Trans Alt (ft)</span>
-              <input disabled={airportLockedByOther} value={config.transAlt ?? ""} maxLength={5} inputMode="numeric" onChange={(e) => patch({ transAlt: e.target.value.replace(/\D/g, "").slice(0, 5) })} className="h-[25px] w-full bg-[#ececec] px-[4px] text-center text-[16px] disabled:opacity-60" />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="grid gap-1 border border-[#777] bg-[#4b4b4b] p-2">
+              <span className="font-bold">TRANS ALT (FT)</span>
+              <input disabled={airportLockedByOther} value={config.transAlt ?? ""} maxLength={5} inputMode="numeric" onChange={(e) => patch({ transAlt: e.target.value.replace(/\D/g, "").slice(0, 5) })} className="h-[25px] w-full border border-[#777] bg-[#484848] px-2 text-center text-white outline-none focus:border-[#bbb] disabled:opacity-50" />
             </label>
-            <label className="grid gap-[5px] text-center text-[16px]">
-              <span>Trans Lvl</span>
-              <input disabled={airportLockedByOther} value={config.transLvl ?? ""} maxLength={3} inputMode="numeric" onChange={(e) => patch({ transLvl: e.target.value.replace(/\D/g, "").slice(0, 3) })} className="h-[25px] w-full bg-[#ececec] px-[4px] text-center text-[16px] disabled:opacity-60" />
+            <label className="grid gap-1 border border-[#777] bg-[#4b4b4b] p-2">
+              <span className="font-bold">TRANS LVL</span>
+              <input disabled={airportLockedByOther} value={config.transLvl ?? ""} maxLength={3} inputMode="numeric" onChange={(e) => patch({ transLvl: e.target.value.replace(/\D/g, "").slice(0, 3) })} className="h-[25px] w-full border border-[#777] bg-[#484848] px-2 text-center text-white outline-none focus:border-[#bbb] disabled:opacity-50" />
             </label>
           </div>
+        </section>
 
-          <div className={`mt-[45px] flex ${airportLockedByOther ? "justify-center" : "justify-around"}`}>
-            <button type="button" onClick={() => setOpen(false)} className="bg-[#ececec] px-[14px] py-[7px] text-[16px]">Cancel</button>
-            {!airportLockedByOther && <button
-              type="button"
-              disabled={busy || !connected || !config.active || !config.dep || !config.arr || !config.transAlt || !config.transLvl || publicationLimitReached}
-              onClick={() => void send()}
-              className="bg-[#ececec] px-[18px] py-[7px] text-[16px] disabled:opacity-40"
-            >{busy ? "..." : "Send"}</button>}
+        <section className="flex min-w-0 flex-col">
+          <div className="mb-1 flex h-[25px] items-center justify-between border border-[#777] bg-[#696969] px-2">
+            <span className="font-bold">ATIS PREVIEW</span>
+            <span className="font-mono text-[10px]"> {airport} · INFO {infoLetter}</span>
           </div>
-        </div>
+          <div className="min-h-[142px] flex-1 overflow-y-auto border border-[#777] bg-[#3f3f3f] p-2 font-mono text-[11px] leading-[1.45] text-[#f2f2f2] [overflow-wrap:anywhere]">{preview}</div>
+          <label className="mt-2 grid gap-1">
+            <span className="font-bold">REMARKS</span>
+            <textarea disabled={airportLockedByOther} value={config.remarks} maxLength={40} onChange={(e) => patch({ remarks: e.target.value.toUpperCase().slice(0, 40) })} className="h-[66px] w-full resize-none border border-[#777] bg-[#484848] p-2 text-white uppercase outline-none focus:border-[#bbb] disabled:opacity-50 [overflow-wrap:anywhere]" />
+            <span className="text-right text-[10px] text-[#ccc]">{config.remarks.length}/40</span>
+          </label>
+        </section>
+      </div>
 
-        <div className="min-w-0 overflow-hidden">
-          <div className="h-[215px] w-full overflow-y-auto overflow-x-hidden bg-[#f0f0f0] p-[8px] text-[11px] leading-[1.35] [overflow-wrap:anywhere]">{preview}</div>
-          <div className="mt-[6px] text-[16px]">Remarks</div>
-          <textarea
-            disabled={airportLockedByOther}
-            value={config.remarks}
-            maxLength={40}
-            onChange={(e) => patch({ remarks: e.target.value.toUpperCase().slice(0, 40) })}
-            className="mt-[3px] h-[100px] w-full resize-none overflow-x-hidden bg-[#ececec] p-[5px] uppercase outline-none disabled:opacity-60 [overflow-wrap:anywhere]"
-          />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#777] bg-[#494949] px-3 py-2">
+        <span className="text-[10px] text-[#ddd]">{airportLockedByOther ? "ATIS controlado por otro controlador." : !connected ? "Conecta una posición ATC para publicar." : publicationLimitReached ? "Límite de ATIS publicados alcanzado." : "Los cambios de configuración se guardan automáticamente."}</span>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setOpen(false)} className="h-[27px] border border-[#999] bg-[#3d3d3d] px-4 font-bold hover:bg-[#333]">CLOSE</button>
+          {!airportLockedByOther && <button type="button" disabled={busy || !connected || !config.active || !config.dep || !config.arr || !config.transAlt || !config.transLvl || publicationLimitReached} onClick={() => void send()} className="h-[27px] border border-[#b8c9b3] bg-[#d6e7d2] px-5 font-bold text-[#172417] hover:bg-[#c7d9c2] disabled:opacity-40">{busy ? "PUBLISHING..." : "PUBLISH ATIS"}</button>}
         </div>
       </div>
     </div>
   );
+
   if (embedded) return (
     <aside className="panel min-w-0 overflow-hidden rounded-2xl">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-4">
