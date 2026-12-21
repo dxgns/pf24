@@ -374,10 +374,17 @@ export default function PFPilotPrototype({
                     value={xpdrCode}
                     onChange={(event) => setXpdrCode(normalizeXpdr(event.target.value))}
                     inputMode="numeric"
+                    minLength={4}
                     maxLength={4}
+                    min={0}
+                    max={7777}
+                    pattern="[0-7]{4}"
+                    required
+                    placeholder="----"
+                    aria-label="Código squawk de cuatro dígitos octales"
+                    title="Introduce exactamente cuatro dígitos entre 0 y 7."
                     className="mono mt-3 w-full rounded-xl border border-sky-400/30 bg-[#020617] px-4 py-4 text-center text-4xl font-bold tracking-[0.35em] text-sky-200 outline-none focus:border-sky-400"
                   />
-                  <p className="mt-3 text-xs text-slate-500">Solo dígitos octales 0–7. El código se sincroniza con el plan de vuelo activo.</p>
                 </div>
 
                 <div className="rounded-2xl border border-white/10 bg-slate-950 p-5">
@@ -397,9 +404,6 @@ export default function PFPilotPrototype({
                         {mode}
                       </button>
                     ))}
-                  </div>
-                  <div className="mt-4 rounded-xl border border-white/10 bg-[#020617] p-4 text-sm text-slate-400">
-                    <span className="mono text-sky-300">STATUS</span> · Code {xpdrCode || "----"} / Mode {xpdrMode}
                   </div>
                 </div>
               </div>
