@@ -5,8 +5,8 @@ import FlightStripsPanel from "@/components/FlightStripsPanel";
 import { loadFlightStripData } from "@/app/actions/flightStrips";
 
 export const metadata: Metadata = {
-  title: "Flight Strips | PF24",
-  description: "Tiras de progreso de vuelo y coordinación ATC en PF24.",
+  title: "PFStrips | PF24",
+  description: "Gestión de strips de vuelo y coordinación ATC en PF24.",
 };
 
 export const dynamic = "force-dynamic";
