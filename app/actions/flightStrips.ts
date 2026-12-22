@@ -11,6 +11,22 @@ const FLIGHT_RULES = ["IFR", "VFR", "YFR", "ZFR"];
 const SECTOR_STATUSES = ["STUP", "PUSH", "TAXI_DEP", "DEP", "APP", "ARR", "TAXI_IN", "PARKED"];
 const ATC_POSITION_CODES = new Set([...Object.keys(ATC_FREQUENCIES), "PF24_CTR"].map((position) => position.toUpperCase()));
 
+type AtcRating = "NONE" | "S0" | "S1" | "S2" | "S3" | "C1" | "C3" | "CI";
+const FACILITIES_BY_RATING: Record<AtcRating, string[]> = {
+  NONE: [], S0: [], S1: ["DEL", "GND"], S2: ["DEL", "GND", "TWR"],
+  S3: ["DEL", "GND", "TWR", "APP"], C1: ["DEL", "GND", "TWR", "APP", "CTR"],
+  C3: ["DEL", "GND", "TWR", "APP", "CTR"], CI: ["DEL", "GND", "TWR", "APP", "CTR"],
+};
+function getAtcRating(roles: string[]): AtcRating {
+  const rankRoles: Array<[string, AtcRating]> = [
+    ["1427450636508725449", "CI"], ["1427450635619532902", "C3"],
+    ["1427450635015557162", "C1"], ["1427450633841283092", "S3"],
+    ["1427450633132441720", "S2"], ["1427450625863716978", "S1"],
+    ["1428403440266117160", "S0"],
+  ];
+  return rankRoles.find(([role]) => roles.includes(role))?.[1] ?? "NONE";
+}
+
 type StripPatch = {
   callsign: string;
   aircraft_type: string;
@@ -36,8 +52,11 @@ type StripPatch = {
 async function requireAtc() {
   const session = await auth();
   if (!session?.user?.permissions?.canAccessATC) throw new Error("Solo ATC puede operar las flight strips.");
+  const roles = session.user.discordRoles ?? [];
   return {
     controllerName: session.user.name?.trim() || session.user.email?.trim() || "ATC",
+    rating: getAtcRating(roles),
+    roles,
   };
 }
 
@@ -56,13 +75,18 @@ export async function loadFlightStripData() {
     String(item.target_controller ?? "").trim().toLowerCase() === controllerName.trim().toLowerCase(),
   );
   const { data: transfers } = await db.from("flight_strip_transfers").select("*").order("transferred_at", { ascending: false }).limit(250);
-  return { plans: plansResult.data ?? [], positions: sessions, notifications, transfers: transfers ?? [], controllerName };
+  const { rating } = await requireAtc();
+  return { plans: plansResult.data ?? [], positions: sessions, notifications, transfers: transfers ?? [], controllerName, controllerRating: rating };
 }
 
-export async function connectFlightStripPosition(rawPosition: string) {
-  const { controllerName } = await requireAtc();
+export async function connectFlightStripPosition(rawPosition: string, rawFacility: string) {
+  const { controllerName, rating } = await requireAtc();
   const position = rawPosition.trim().toUpperCase();
   if (!ATC_POSITION_CODES.has(position)) return { ok: false, error: "Selecciona una posición ATC disponible en PF24." };
+  const facility = rawFacility.trim().toUpperCase();
+  if (!FACILITIES_BY_RATING[rating].includes(facility) || !position.endsWith("_" + facility)) {
+    return { ok: false, error: "Tu rating de Discord no autoriza esa dependencia." };
+  }
 
   const db = getSupabaseAdmin();
   const { data: sessionId, error } = await db.rpc("connect_flight_strip_position", {
