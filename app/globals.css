@@ -557,3 +557,7 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
     zoom: calc(100cqw / 872px);
   }
 }
+
+
+/* PFStrips landing, traffic context menu and connection dialog. */
+.pfstrips-context-menu{position:fixed;z-index:100;min-width:150px;overflow:hidden;border:1px solid rgba(125,211,252,.28);border-radius:9px;background:#081426;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:4px}.pfstrips-context-menu button{display:block;width:100%;padding:8px 10px;text-align:left;color:#dbeafe;font-size:12px}.pfstrips-context-menu button:hover{background:rgba(56,189,248,.12);color:#fff}.pfstrips-hero{background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(2,6,23,.96));}
