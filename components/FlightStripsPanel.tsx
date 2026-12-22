@@ -80,6 +80,9 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPosition, setSelectedPosition] = useState("");
+  const [showConnectionDialog, setShowConnectionDialog] = useState(false);
+  const [openStripIds, setOpenStripIds] = useState<string[]>([]);
+  const [contextMenu, setContextMenu] = useState<{x:number;y:number;plan:Plan}|null>(null);
   const [ssrInputs, setSsrInputs] = useState<Record<string, string>>({});
   const [assignmentInputs, setAssignmentInputs] = useState<Record<string, { cleared_level?: string; assigned_speed?: string }>>({});
   const [wpInputs, setWpInputs] = useState<Record<string, string>>({});
@@ -304,27 +307,10 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 
   return <main className="radar-grid min-h-screen bg-[#020617] px-4 py-8 text-white sm:px-6 sm:py-12">
     <section className="section-container max-w-[1500px]">
-      <header className="panel mb-5 flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:p-7">
-        <div><p className="mono text-xs uppercase tracking-[0.25em] text-sky-300/70">PF24 · CONTROL OPERACIONAL</p><h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">PFStrips</h1><p className="mt-2 text-sm text-slate-400">Planes compartidos con PFPilot · independiente de PFScope</p></div>
-        <div className="flex flex-wrap items-center gap-2">
-          {connectedPosition ? (
-            <div className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2">
-              <span className="mono block text-[9px] tracking-widest text-emerald-300/80">EN POSICIÓN</span>
-              <strong className="mono text-sm text-emerald-100">{connectedPosition}</strong>
-            </div>
-          ) : (
-            <select aria-label="Seleccionar posición ATC" value={selectedPosition} onChange={(event) => setSelectedPosition(event.target.value)} className="input-control h-10 max-w-[260px] rounded-lg px-3 text-sm">
-              <option value="">Selecciona posición ATC</option>
-              {ATC_POSITION_OPTIONS.map(([position, frequency]) => <option key={position} value={position}>{position} · {frequency}</option>)}
-            </select>
-          )}
-          {connectedPosition ? (
-            <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200 hover:bg-red-300/20 disabled:opacity-50">Desconectar</button>
-          ) : (
-            <button type="button" onClick={connectPosition} disabled={pending || !selectedPosition} className="rounded-xl border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-300/20 disabled:opacity-50">Conectar</button>
-          )}
-          <a href="/dashboard" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-300 hover:border-sky-400 hover:text-sky-300">← Dashboard</a>
-        </div>
+      <header className="panel mb-5 rounded-3xl p-5 sm:p-8">
+        <div className="flex items-center justify-between gap-4"><a href="/dashboard" className="rounded-xl border border-white/15 bg-slate-900/70 px-4 py-2 text-sm font-semibold text-slate-200">← Regresar</a><span className="mono text-xs tracking-widest text-slate-400">PF24 · BETA</span></div>
+        <div className="mt-7"><p className="mono text-xs uppercase tracking-[0.25em] text-sky-300/70">PILOT FLIGHT ASSISTANT</p><h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">PFStrips</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Entorno modular de gestión de strips para controladores PF24. Las herramientas se abren por apartado para mantener la pantalla limpia durante la operación.</p></div>
+        <div className="mt-6 flex flex-wrap items-center gap-2">{connectedPosition ? <span className="mono rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-200">EN POSICIÓN · {connectedPosition}</span> : <span className="mono rounded-lg border border-white/10 bg-slate-950/50 px-3 py-2 text-xs text-slate-400">SIN CONEXIÓN ATC</span>}<button type="button" onClick={() => setShowConnectionDialog(true)} className="rounded-xl border border-sky-300/25 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100">Conectar</button>{connectedPosition && <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200">Desconectar</button>}</div>
       </header>
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
