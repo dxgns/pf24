@@ -36,6 +36,8 @@ type ConnectForm = {callsign:string;facility:FacilityCode|"";rating:string;serve
 const EMPTY_CONNECT_FORM:ConnectForm = {callsign:"",facility:"",rating:"",server:"AUTOMATIC",password:"",discordName:"",robloxName:"",info4:""};
 const FACILITY_LABELS:Array<{value:FacilityCode;label:string}> = [{value:"DEL",label:"Delivery"},{value:"GND",label:"Ground"},{value:"TWR",label:"Tower"},{value:"APP",label:"Approach"},{value:"CTR",label:"Center"}];
 const FACILITY_INFO:Record<FacilityCode,string> = {DEL:"AUTORIZACIONES/DELIVERY",GND:"SUPERFICIE/GROUND",TWR:"TORRE/TOWER",APP:"APROXIMACION/APPROACH",CTR:"CENTRO/CENTER"};
+const AIRPORT_NAMES:Record<string,string> = {MDPC:"Punta Cana",MDST:"Santiago",MTCA:"Les Cayes",MDCR:"Cabo Rojo",MDAB:"Arroyo Barril",LCLK:"Larnaca",LCPH:"Paphos",LCRA:"Akrotiri",PAFA:"Fairbanks",EGHC:"Land’s End",X2BH:"X2BH",EGCK:"Caernarfon",EGHJ:"Bembridge",EGFF:"Cardiff",EGLC:"London City",EGKK:"Gatwick",LPMA:"Madeira"};
+const PDC_AIRPORTS = new Set(["MDPC","LCLK","GCLP","LEMH","EGKK"]);
 const CONNECT_PROFILE_KEY = "pf24_scope_profile_v1";
 function callsignMatchesFacility(callsign:string,facility:FacilityCode|"") { return Boolean(callsign.trim() && facility && callsign.trim().toUpperCase().endsWith("_"+facility)); }
 type Notice = { id: string; event_type: string; target_position: string | null; payload: Record<string, string>; created_at: string };
@@ -320,7 +322,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
       <header className="panel mb-5 rounded-3xl p-5 sm:p-8">
         <div className="flex items-center justify-between gap-4"><a href="/dashboard" className="rounded-xl border border-white/15 bg-slate-900/70 px-4 py-2 text-sm font-semibold text-slate-200">← Regresar</a><span className="mono text-xs tracking-widest text-slate-400">PF24 · BETA</span></div>
         <div className="mt-7"><p className="mono text-xs uppercase tracking-[0.25em] text-sky-300/70">PILOT FLIGHT ASSISTANT</p><h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">PFStrips</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Entorno modular de gestión de strips para controladores PF24. Las herramientas se abren por apartado para mantener la pantalla limpia durante la operación.</p></div>
-        <div className="mt-6 flex flex-wrap items-center gap-2">{connectedPosition ? <span className="mono rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-200">EN POSICIÓN · {connectedPosition}</span> : <span className="mono rounded-lg border border-white/10 bg-slate-950/50 px-3 py-2 text-xs text-slate-400">SIN CONEXIÓN ATC</span>}<button type="button" onClick={() => setShowConnectionDialog(true)} className="rounded-xl border border-sky-300/25 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100">Conectar</button>{connectedPosition && <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200">Desconectar</button>}</div>
+        <div className="mt-6 flex flex-wrap items-center gap-2">{connectedPosition ? <span className="mono rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-200">EN POSICIÓN · {ATC_FREQUENCIES[connectedPosition] ?? "---.---"} - {connectedPosition.split("_")[0]}</span> : <span className="mono rounded-lg border border-white/10 bg-slate-950/50 px-3 py-2 text-xs text-slate-400">SIN CONEXIÓN ATC</span>}<button type="button" onClick={() => setShowConnectionDialog(true)} className="rounded-xl border border-sky-300/25 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100">Conectar</button>{connectedPosition && <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200">Desconectar</button>}</div>
       </header>
 
       {!openStripIds.length ? <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]"><section className="panel min-w-0 overflow-hidden rounded-2xl">
@@ -424,16 +426,50 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 }
 
 function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisconnect,onClose}:{form:ConnectForm;setForm:React.Dispatch<React.SetStateAction<ConnectForm>>;connected:boolean;pending:boolean;onConnect:()=>void;onDisconnect:()=>void;onClose:()=>void}) {
- const code=form.callsign.trim().toUpperCase(); const facilityMatch=callsignMatchesFacility(code,form.facility); const patch=(key:keyof ConnectForm,value:string)=>setForm(v=>({...v,[key]:value}));
- const airport=code.split("_")[0]||""; const place=ATC_SECTOR_NAMES[code]||airport; const info1=place&&form.facility?place+" "+FACILITY_INFO[form.facility]:""; const info2=airport?"Visítanos en https://pf24.vercel.app/":""; const info3=airport?"PDC/DCL NO DISPONIBLE":"";
- const valid=Boolean(code&&ATC_FREQUENCIES[code]&&facilityMatch&&form.rating.trim()&&form.password.trim()&&form.discordName.trim()&&form.robloxName.trim()); const row="mb-2 grid grid-cols-[90px_1fr] items-center gap-2 text-[11px] text-slate-300"; const field="h-8 min-w-0 rounded-md border border-white/15 bg-slate-950/80 px-2 text-xs text-slate-100 outline-none";
- return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><section className="w-full max-w-[700px] rounded-2xl border border-cyan-300/25 bg-[#071426] p-5 text-white shadow-2xl">
- <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3"><div><p className="mono text-[10px] tracking-[.2em] text-cyan-300/70">PF24 · ATC NETWORK</p><h2 className="mt-1 text-lg font-bold">Connect dialog</h2></div><button onClick={onClose} className="text-2xl text-slate-400">×</button></div>
- <div className="grid gap-4 sm:grid-cols-2"><fieldset className="rounded-xl border border-white/15 p-3"><legend className="px-1 mono text-[10px] tracking-widest text-cyan-200">SERVER</legend>
- <label className={row}><span>Callsign</span><input list="pfstrips-callsigns" value={form.callsign} onChange={e=>patch("callsign",e.target.value.toUpperCase())} className={field}/><datalist id="pfstrips-callsigns">{Object.keys(ATC_FREQUENCIES).sort().map(v=><option key={v} value={v}/>)}</datalist></label>
- <label className={row}><span>Facility</span><select value={form.facility} onChange={e=>patch("facility",e.target.value)} className={field}><option value=""></option>{FACILITY_LABELS.map(v=><option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
- <label className={row}><span>Rating</span><input value={form.rating} maxLength={2} onChange={e=>patch("rating",e.target.value.toUpperCase())} className={field}/></label><div className={row}><span>Server</span><div className={field+" flex items-center"}>AUTOMATIC</div></div></fieldset>
- <fieldset className="rounded-xl border border-white/15 p-3"><legend className="px-1 mono text-[10px] tracking-widest text-cyan-200">PROFILE</legend><label className={row}><span>Password</span><input type="password" value={form.password} onChange={e=>patch("password",e.target.value)} className={field}/></label><label className={row}><span>DISCORD name</span><input value={form.discordName} onChange={e=>patch("discordName",e.target.value)} className={field}/></label><label className={row}><span>ROBLOX name</span><input value={form.robloxName} onChange={e=>patch("robloxName",e.target.value)} className={field}/></label></fieldset></div>
- <fieldset className="mt-4 rounded-xl border border-white/15 p-3"><legend className="px-1 mono text-[10px] tracking-widest text-cyan-200">INFORMATION</legend><div className={row}><span>INFO line 1</span><div className={field}>{info1}</div></div><div className={row}><span>INFO line 2</span><div className={field}>{info2}</div></div><div className={row}><span>INFO line 3</span><div className={field}>{info3}</div></div><label className={row+" mb-0"}><span>INFO line 4</span><input value={form.info4} onChange={e=>patch("info4",e.target.value)} className={field}/></label></fieldset>
- <div className="mt-5 flex justify-between"><div className="flex gap-2"><button onClick={onConnect} disabled={!valid||connected||pending} className="rounded-lg border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-xs text-cyan-100 disabled:opacity-40">Connect</button><button onClick={onDisconnect} disabled={!connected||pending} className="rounded-lg border border-white/15 px-4 py-2 text-xs text-slate-300 disabled:opacity-40">Disconnect</button></div><button onClick={onClose} className="rounded-lg border border-white/15 px-4 py-2 text-xs text-slate-300">Close</button></div></section></div>;
+  const callsign=form.callsign.trim().toUpperCase();
+  const airport=callsign.split("_")[0] ?? "";
+  const sectorName=ATC_SECTOR_NAMES[callsign] ?? "";
+  const airportName=AIRPORT_NAMES[airport] ?? "";
+  const placeName=sectorName || airportName;
+  const info1=placeName && form.facility ? `${placeName} ${FACILITY_INFO[form.facility]}` : "";
+  const info2=airport ? "Visítanos en https://pf24.vercel.app/" : "";
+  const info3=airport ? (PDC_AIRPORTS.has(airport) ? `PDC/DCL ${airport}` : "PDC/DCL NO DISPONIBLE") : "";
+  const facilityMatches=callsignMatchesFacility(callsign,form.facility);
+  const valid=Boolean(callsign && ATC_FREQUENCIES[callsign] && form.facility && facilityMatches && form.rating.trim() && form.server.trim() && form.password.trim() && form.discordName.trim() && form.robloxName.trim() && info1 && info2 && info3);
+  const patch=(key:keyof ConnectForm,value:string)=>setForm(v=>({...v,[key]:value}));
+  const label="mb-2 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2 text-[10px] font-semibold tracking-wide text-slate-300";
+  const field="h-8 min-w-0 w-full rounded-md border border-cyan-300/15 bg-[#020b18] px-2 font-mono text-xs text-slate-100 outline-none focus:border-cyan-300/60";
+  const staticField="flex h-8 min-w-0 items-center overflow-hidden rounded-md border border-cyan-300/10 bg-[#020b18] px-2 font-mono text-[11px] text-cyan-100";
+  const group="min-w-0 rounded-xl border border-white/10 bg-[#0a1728] p-3";
+  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 sm:p-5" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <section className="w-full max-w-[720px] overflow-hidden rounded-xl border border-cyan-300/25 bg-[#071426] font-mono text-white shadow-[0_18px_60px_rgba(0,0,0,.65)]">
+      <header className="flex items-center justify-between border-b border-cyan-300/15 bg-[#0b1d32] px-4 py-3">
+        <div><p className="text-[9px] font-bold tracking-[.22em] text-cyan-300/70">PF24 · ATC NETWORK</p><h2 className="mt-1 text-sm font-bold tracking-wide text-slate-100">CONNECT DIALOG</h2></div>
+        <button type="button" onClick={onClose} aria-label="Cerrar conexión" className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-slate-950/60 text-lg text-slate-300 hover:border-cyan-300/30 hover:text-white">×</button>
+      </header>
+      <div className="grid gap-3 p-4 sm:grid-cols-2">
+        <fieldset className={group}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-cyan-200">SERVER</legend>
+          <label className={label}><span>Callsign</span><input list="pfstrips-callsigns" value={form.callsign} maxLength={20} autoComplete="off" onChange={e=>patch("callsign",e.target.value.toUpperCase())} className={field}/><datalist id="pfstrips-callsigns">{Object.keys(ATC_FREQUENCIES).sort().map(v=><option key={v} value={v}/>)}</datalist></label>
+          <label className={label}><span>Facility</span><select value={form.facility} onChange={e=>patch("facility",e.target.value)} className={field}><option value=""></option>{FACILITY_LABELS.map(v=><option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
+          <label className={label}><span>Rating</span><input value={form.rating} maxLength={2} onChange={e=>patch("rating",e.target.value.toUpperCase())} className={field}/></label>
+          <div className={label}><span>Server</span><div className={staticField}>AUTOMATIC</div></div>
+        </fieldset>
+        <fieldset className={group}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-cyan-200">PROFILE</legend>
+          <label className={label}><span>Password</span><input type="password" value={form.password} onChange={e=>patch("password",e.target.value)} className={field}/></label>
+          <label className={label}><span>DISCORD name</span><input value={form.discordName} onChange={e=>patch("discordName",e.target.value)} className={field}/></label>
+          <label className={label}><span>ROBLOX name</span><input value={form.robloxName} onChange={e=>patch("robloxName",e.target.value)} className={field}/></label>
+        </fieldset>
+        <fieldset className={group+" sm:col-span-2"}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-cyan-200">INFORMATION</legend>
+          <div className={label}><span>INFO line 1</span><div className={staticField}>{info1}</div></div>
+          <div className={label}><span>INFO line 2</span><div className={staticField}>{info2}</div></div>
+          <div className={label}><span>INFO line 3</span><div className={staticField}>{info3}</div></div>
+          <label className={label+" mb-0"}><span>INFO line 4</span><input value={form.info4} onChange={e=>patch("info4",e.target.value)} className={field}/></label>
+        </fieldset>
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-300/15 bg-[#081321] px-4 py-3">
+        <div className="flex gap-2"><button type="button" onClick={onConnect} disabled={!valid||connected||pending} className="rounded-md border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-[10px] font-bold tracking-wider text-cyan-100 hover:bg-cyan-300/20 disabled:opacity-35">CONNECT</button><button type="button" onClick={onDisconnect} disabled={!connected||pending} className="rounded-md border border-white/10 bg-slate-900/70 px-4 py-2 text-[10px] font-bold tracking-wider text-slate-300 hover:border-white/25 disabled:opacity-35">DISCONNECT</button></div>
+        <button type="button" onClick={onClose} className="rounded-md border border-white/10 px-4 py-2 text-[10px] font-bold tracking-wider text-slate-400 hover:text-white">CLOSE</button>
+      </footer>
+    </section>
+  </div>;
 }
