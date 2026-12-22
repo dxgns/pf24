@@ -64,7 +64,7 @@ const makeDraft = (plan: Plan): EditValues => {
   };
 };
 
-export default function FlightStripsPanel({ initialData }: { initialData: { plans: Plan[]; positions: Position[]; notifications: Notice[]; transfers: Transfer[]; controllerName: string } }) {
+export default function FlightStripsPanel({ initialData }: { initialData: { plans: Plan[]; positions: Position[]; notifications: Notice[]; transfers: Transfer[]; controllerName: string; controllerRating: string } }) {
   const [plans, setPlans] = useState(initialData.plans);
   const [positions, setPositions] = useState(initialData.positions);
   const [notifications, setNotifications] = useState(initialData.notifications);
@@ -89,7 +89,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPosition, setSelectedPosition] = useState("");
-  const [connectForm,setConnectForm] = useState<ConnectForm>(EMPTY_CONNECT_FORM);
+  const [connectForm,setConnectForm] = useState<ConnectForm>({...EMPTY_CONNECT_FORM,rating:initialData.controllerRating});
   useEffect(()=>{try{const p=JSON.parse(localStorage.getItem(CONNECT_PROFILE_KEY)||"{}") as Partial<ConnectForm>;setConnectForm(v=>({...v,password:p.password||"",discordName:p.discordName||"",robloxName:p.robloxName||""}));}catch{}},[]);
   useEffect(()=>{try{localStorage.setItem(CONNECT_PROFILE_KEY,JSON.stringify({password:connectForm.password,discordName:connectForm.discordName,robloxName:connectForm.robloxName}));}catch{}},[connectForm.password,connectForm.discordName,connectForm.robloxName]);
   const [showConnectionDialog, setShowConnectionDialog] = useState(false);
@@ -295,7 +295,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     if (!selectedPosition) return;
     startTransition(async () => {
       setMessage("");
-      const result = await connectFlightStripPosition(selectedPosition);
+      const result = await connectFlightStripPosition(selectedPosition, connectForm.facility);
       if (!result.ok) { setMessage(result.error ?? "No se pudo conectar a la posición."); return; }
       const session = result.session as Position;
       setPositions((current) => [
@@ -435,7 +435,7 @@ function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisco
   const info2=airport ? "Visítanos en https://pf24.vercel.app/" : "";
   const info3=airport ? (PDC_AIRPORTS.has(airport) ? `PDC/DCL ${airport}` : "PDC/DCL NO DISPONIBLE") : "";
   const facilityMatches=callsignMatchesFacility(callsign,form.facility);
-  const valid=Boolean(callsign && ATC_FREQUENCIES[callsign] && form.facility && facilityMatches && form.rating.trim() && form.server.trim() && form.password.trim() && form.discordName.trim() && form.robloxName.trim() && info1 && info2 && info3);
+  const valid=Boolean(callsign && ATC_FREQUENCIES[callsign] && form.facility && facilityMatches && !["NONE","S0"].includes(form.rating) && form.server.trim() && form.password.trim() && form.discordName.trim() && form.robloxName.trim() && info1 && info2 && info3);
   const patch=(key:keyof ConnectForm,value:string)=>setForm(v=>({...v,[key]:value}));
   const label="mb-2 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2 text-[10px] font-semibold tracking-wide text-slate-300";
   const field="h-8 min-w-0 w-full rounded-md border border-cyan-300/15 bg-[#020b18] px-2 font-mono text-xs text-slate-100 outline-none focus:border-cyan-300/60";
@@ -450,8 +450,8 @@ function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisco
       <div className="grid gap-3 p-4 sm:grid-cols-2">
         <fieldset className={group}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-cyan-200">SERVER</legend>
           <label className={label}><span>Callsign</span><input list="pfstrips-callsigns" value={form.callsign} maxLength={20} autoComplete="off" onChange={e=>patch("callsign",e.target.value.toUpperCase())} className={field}/><datalist id="pfstrips-callsigns">{Object.keys(ATC_FREQUENCIES).sort().map(v=><option key={v} value={v}/>)}</datalist></label>
-          <label className={label}><span>Facility</span><select value={form.facility} onChange={e=>patch("facility",e.target.value)} className={field}><option value=""></option>{FACILITY_LABELS.map(v=><option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
-          <label className={label}><span>Rating</span><input value={form.rating} maxLength={2} onChange={e=>patch("rating",e.target.value.toUpperCase())} className={field}/></label>
+          <label className={label}><span>Facility</span><select value={form.facility} onChange={e=>patch("facility",e.target.value)} className={field}><option value=""></option>{FACILITY_LABELS.filter(v=>({S1:["DEL","GND"],S2:["DEL","GND","TWR"],S3:["DEL","GND","TWR","APP"],C1:["DEL","GND","TWR","APP","CTR"],C3:["DEL","GND","TWR","APP","CTR"],CI:["DEL","GND","TWR","APP","CTR"]} as Record<string,string[]>)[form.rating]?.includes(v.value)).map(v=><option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
+          <label className={label}><span>Rating</span><input value={form.rating} readOnly aria-readonly="true" tabIndex={-1} className={field+" cursor-default opacity-80"}/></label>
           <div className={label}><span>Server</span><div className={staticField}>AUTOMATIC</div></div>
         </fieldset>
         <fieldset className={group}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-cyan-200">PROFILE</legend>
