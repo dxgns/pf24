@@ -80,8 +80,8 @@ export default async function DashboardPage() {
             <PortalCard
               href="/flight-strips"
               eyebrow="ATC Operations"
-              title="Flight Strips"
-              text="Tiras de progreso compartidas, edición de planes, coordinación de posiciones y avisos de relevo."
+              title="PFStrips"
+              text="Gestión de strips de vuelo, edición de planes y coordinación ATC."
             />
           )}
 
