@@ -313,7 +313,10 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
         <div className="mt-6 flex flex-wrap items-center gap-2">{connectedPosition ? <span className="mono rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-200">EN POSICIÓN · {connectedPosition}</span> : <span className="mono rounded-lg border border-white/10 bg-slate-950/50 px-3 py-2 text-xs text-slate-400">SIN CONEXIÓN ATC</span>}<button type="button" onClick={() => setShowConnectionDialog(true)} className="rounded-xl border border-sky-300/25 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100">Conectar</button>{connectedPosition && <button type="button" onClick={disconnectPosition} disabled={pending} className="rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-2 text-sm font-semibold text-red-200">Desconectar</button>}</div>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+      {!openStripIds.length ? <section className="panel overflow-hidden rounded-2xl">
+        <div className="border-b border-white/10 p-4"><p className="mono text-xs tracking-widest text-sky-200/70">TRAFFIC LIST</p><h2 className="mt-1 text-lg font-bold">Tráfico activo</h2><p className="mt-1 text-xs text-slate-400">Selecciona un callsign para abrir su strip. Clic derecho para ver acciones.</p><input aria-label="Buscar callsign" placeholder="Buscar callsign o aeropuerto" value={search} onChange={(event) => setSearch(event.target.value)} className="input-control mt-3 h-10 w-full max-w-sm rounded-lg px-3 text-sm"/></div>
+        {filtered.length ? <div className="divide-y divide-white/10">{filtered.map((plan) => <button key={plan.id} type="button" onClick={() => setOpenStripIds([plan.id])} onContextMenu={(event) => {event.preventDefault();setContextMenu({x:event.clientX,y:event.clientY,plan});}} className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-sky-300/5"><span className="mono font-semibold text-slate-100">{plan.callsign}</span><span className="text-xs text-slate-400">{plan.departure_icao} → {plan.arrival_icao}</span></button>)}</div> : <div className="px-6 py-16 text-center text-sm text-slate-400">No hay planes activos.</div>}
+      </section> : <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
       <section className="panel min-w-0 overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2" aria-hidden="true"></div>
@@ -327,7 +330,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
         </div>
         {filtered.length === 0 ? <div className="px-6 py-16 text-center"><span aria-hidden="true" className="mx-auto text-2xl text-slate-500">✈</span><p className="mt-3 font-semibold text-white">No hay planes activos</p><p className="mt-1 text-sm text-slate-400">Los nuevos planes aparecerán aquí automáticamente.</p></div> :
           <div className="flight-strips-list w-full min-w-0 space-y-3 p-3">
-            {filtered.map((plan) => {
+            {filtered.filter((plan) => openStripIds.includes(plan.id)).map((plan) => {
               const job = edits[plan.id];
               const draft = { ...makeDraft(plan), ...job?.changes };
               const editField = (key: keyof EditValues, className = "") => <input aria-label={key}  value={draft[key]} onChange={(event) => update(plan, key, event.target.value)}  className={`strip-input tm-value-input ${className}`}/>;
@@ -336,7 +339,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
               const recentTransfers = transfers.filter((item) => item.flight_plan_id === plan.id).slice(0, 3);
               return <article key={plan.id} tabIndex={0} onClickCapture={(event) => { const target = event.target; if (!(target instanceof Element) || !target.closest("input,textarea,select,button,a")) event.currentTarget.focus(); }} onKeyDownCapture={(event) => { if (event.key === "Enter" && !(event.target instanceof HTMLTextAreaElement && event.shiftKey)) { event.preventDefault(); event.stopPropagation(); void commitStrip(plan); } }} className={`flight-strip tm-strip ${draft.flight_rules === "VFR" ? "flight-strip-vfr" : ""} ${["7500","7600","7700"].includes(draft.transponder) ? "flight-strip-emergency" : ""}`}>
                 <div className="tm-titlebar">
-                  <span>TRAFFIC MANAGER</span>
+                  <span>TRAFFIC MANAGER · {plan.callsign}</span><button type="button" aria-label="Cerrar strip" onClick={() => setOpenStripIds((ids) => ids.filter((id) => id !== plan.id))} className="ml-auto h-5 w-6 border border-white/20 bg-black/20 text-sm leading-none text-white">×</button>
                 </div>
                 <div className="tm-flight-grid">
                   <div className="tm-column tm-destination">
@@ -403,7 +406,9 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
 
       </section>
       <ScopeAtisDialogV2 controllerName={initialData.controllerName} embedded connectedOverride={Boolean(connectedPosition)} />
-      </div>
+      </div>}
+      {contextMenu && <div className="fixed inset-0 z-[90]" onClick={() => setContextMenu(null)}><div className="pfstrips-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={(event) => event.stopPropagation()}><div className="border-b border-white/10 px-3 py-2 mono text-[11px] text-sky-200">{contextMenu.plan.callsign}</div><button type="button" onClick={() => setContextMenu(null)}>Asumir</button><button type="button" onClick={() => setContextMenu(null)}>Contact Me</button></div></div>}
+      {showConnectionDialog && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onMouseDown={(event) => {if(event.target===event.currentTarget)setShowConnectionDialog(false);}}><section className="w-full max-w-xl rounded-2xl border border-sky-300/25 bg-[#081426] p-5 shadow-2xl"><div className="flex items-center justify-between border-b border-white/10 pb-3"><div><p className="mono text-[10px] tracking-[.2em] text-sky-300/70">PF24 · ATC NETWORK</p><h2 className="mt-1 text-lg font-bold">Conexión de posición</h2></div><button type="button" onClick={() => setShowConnectionDialog(false)} className="text-xl text-slate-400">×</button></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-xs text-slate-400">POSICIÓN ATC<select value={selectedPosition} onChange={(event)=>setSelectedPosition(event.target.value)} className="input-control mt-2 h-10 w-full rounded-lg px-3 text-sm"><option value="">Seleccionar posición</option>{ATC_POSITION_OPTIONS.map(([position,frequency])=><option key={position} value={position}>{position}</option>)}</select></label><div className="text-xs text-slate-400">FRECUENCIA<div className="mono mt-2 flex h-10 items-center rounded-lg border border-white/10 bg-slate-950 px-3 text-sm text-slate-200">{selectedPosition ? ATC_FREQUENCIES[selectedPosition] ?? "---.---" : "---.---"}</div></div></div><div className="mt-4 rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs leading-5 text-slate-400">La posición seleccionada se asociará a tu sesión de controlador PF24.</div><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setShowConnectionDialog(false)} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300">Cancelar</button><button type="button" onClick={() => {connectPosition();setShowConnectionDialog(false);}} disabled={pending || !selectedPosition} className="rounded-lg border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-sm font-semibold text-sky-100 disabled:opacity-40">Conectar</button></div></section></div>}
     </section>
   </main>;
 }
