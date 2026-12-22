@@ -9,7 +9,7 @@ type AirportConfig = { active: boolean; dep: string; arr: string; approach: stri
 type ConfigMap = Record<string, AirportConfig>;
 type LatestAtis = { info_letter: string; created_at: string; created_by: string | null };
 type PublishedAtis = Record<string, { letter: string; createdBy: string }>;
-type ActiveAtis = { airport: string; letter: string; fullText: string; createdAt: string; createdBy: string };
+type ActiveAtis = { airport: string; letter: string; metar: string; fullText: string; createdAt: string; createdBy: string };
 
 const STORAGE_KEY = "pf24_scope_atis_configs_v1";
 const HOUR_MS = 60 * 60 * 1000;
@@ -30,6 +30,12 @@ const COMBINED_RUNWAYS: Record<string, string[]> = {
   MDPC: ["08/09", "26/27"],
 };
 
+function metarSummary(raw: string) {
+  const tokens = raw.replace(/^METAR\s+/i, "").replace(/^SPECI\s+/i, "").trim().split(/\s+/);
+  const wind = tokens.find(token => /^(?:VRB|\d{3})\d{2,3}(?:G\d{2,3})?KT$/.test(token)) ?? "WIND N/A";
+  const qnh = tokens.find(token => /^(?:Q\d{4}|A\d{4})$/.test(token)) ?? "QNH N/A";
+  return { wind, qnh };
+}
 function emptyConfig(): AirportConfig {
   return { active: false, dep: "", arr: "", approach: "", remarks: "", transAlt: "", transLvl: "" };
 }
@@ -104,7 +110,18 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<PublishedAtis>({});
   const [activeMessages, setActiveMessages] = useState<ActiveAtis[]>([]);
+  const [expandedAtis, setExpandedAtis] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!expandedAtis) return;
+    const dismiss = (event: MouseEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-atis-summary]")) return;
+      setExpandedAtis(null);
+    };
+    document.addEventListener("click", dismiss);
+    return () => document.removeEventListener("click", dismiss);
+  }, [expandedAtis]);
   const config = configs[airport] ?? emptyConfig();
   const runwayOptions = [...(RUNWAYS[airport] ?? []), ...(COMBINED_RUNWAYS[airport] ?? [])];
   const publishedCount = Object.keys(published).length;
@@ -115,7 +132,7 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
   const refreshPublished = useCallback(async () => {
     const { data } = await supabase
       .from("atis_messages")
-      .select("airport_icao,info_letter,created_at,created_by,full_text")
+      .select("airport_icao,info_letter,created_at,created_by,full_text,metar")
       .order("created_at", { ascending: false });
     const map: PublishedAtis = {};
     const messages: ActiveAtis[] = [];
@@ -123,7 +140,7 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
       const icao = String(row.airport_icao ?? "").toUpperCase();
       if (!icao || map[icao]) continue;
       map[icao] = { letter: String(row.info_letter ?? "A"), createdBy: String(row.created_by ?? "") };
-      messages.push({ airport: icao, letter: String(row.info_letter ?? "A"), fullText: String(row.full_text ?? ""), createdAt: String(row.created_at ?? ""), createdBy: String(row.created_by ?? "") });
+      messages.push({ airport: icao, letter: String(row.info_letter ?? "A"), metar: String(row.metar ?? ""), fullText: String(row.full_text ?? ""), createdAt: String(row.created_at ?? ""), createdBy: String(row.created_by ?? "") });
     }
     setPublished(map);
     setActiveMessages(messages);
@@ -465,13 +482,17 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
         <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-xs font-semibold text-sky-100 hover:bg-sky-300/20">Gestionar ATIS</button>
       </div>
       <div className="space-y-3 p-3">
-        {activeMessages.length === 0 ? <p className="rounded-xl border border-white/10 px-3 py-6 text-center text-sm text-slate-400">No hay ATIS publicados.</p> : activeMessages.map((item) => (
-          <article key={item.airport} className="rounded-xl border border-white/10 bg-slate-950/70 p-3">
-            <div className="flex items-center justify-between gap-2"><strong className="mono text-base text-sky-200">{item.airport}</strong><span className="mono rounded-md border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[10px] text-emerald-200">INFO {item.letter}</span></div>
-            <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-300">{item.fullText || "Texto ATIS no disponible."}</p>
+        {activeMessages.length === 0 ? <p className="rounded-xl border border-white/10 px-3 py-6 text-center text-sm text-slate-400">No hay ATIS publicados.</p> : activeMessages.map((item) => {
+          const summary = metarSummary(item.metar);
+          const expanded = expandedAtis === item.airport;
+          return <article key={item.airport} className="rounded-xl border border-cyan-300/15 bg-slate-950/70 p-3">
+            <button type="button" data-atis-summary onClick={() => setExpandedAtis(current => current === item.airport ? null : item.airport)} aria-expanded={expanded} className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-xs leading-relaxed text-slate-200 hover:text-white">
+              <strong className="text-cyan-200">{item.letter}</strong><span className="text-slate-500">·</span><strong className="text-slate-100">{item.airport}</strong><span className="text-slate-500">·</span><span>{summary.wind}</span><span className="text-slate-500">·</span><span className="text-emerald-200">{summary.qnh}</span>
+            </button>
+            {expanded && <p className="mt-2 border-t border-white/10 pt-2 font-mono text-[11px] leading-relaxed text-slate-300 [overflow-wrap:anywhere]">{item.metar || "METAR no disponible."}</p>}
             <p className="mt-2 border-t border-white/5 pt-2 text-[10px] text-slate-500">{item.createdBy || "PF24"} · {item.createdAt ? new Date(item.createdAt).toISOString().slice(11,16) + "Z" : ""}</p>
-          </article>
-        ))}
+          </article>;
+        })}
       </div>
       {open && dialog}
     </aside>
