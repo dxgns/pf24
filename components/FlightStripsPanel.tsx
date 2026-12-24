@@ -317,7 +317,7 @@ export default function FlightStripsPanel({ initialData }: { initialData: { plan
     if (result.ok) setNotifications((current) => current.filter((item) => item.id !== notice.id));
   });
 
-  return <main className="radar-grid min-h-screen bg-[#020617] px-4 py-8 text-white sm:px-6 sm:py-12">
+  return <main className="pfstrips-page min-h-screen bg-[#444] px-4 py-8 text-white sm:px-6 sm:py-12">
     <section className="section-container max-w-[1500px]">
       <header className="panel mb-5 rounded-3xl p-5 sm:p-8">
         <div className="flex items-center justify-between gap-4"><a href="/dashboard" className="rounded-xl border border-white/15 bg-slate-900/70 px-4 py-2 text-sm font-semibold text-slate-200">← Regresar</a><span className="mono text-xs tracking-widest text-slate-400">PF24 · BETA</span></div>
