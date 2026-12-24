@@ -561,3 +561,152 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 
 /* PFStrips landing, traffic context menu and connection dialog. */
 .pfstrips-context-menu{position:fixed;z-index:100;min-width:150px;overflow:hidden;border:1px solid rgba(125,211,252,.28);border-radius:9px;background:#081426;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:4px}.pfstrips-context-menu button{display:block;width:100%;padding:8px 10px;text-align:left;color:#dbeafe;font-size:12px}.pfstrips-context-menu button:hover{background:rgba(56,189,248,.12);color:#fff}.pfstrips-hero{background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(2,6,23,.96));}
+
+
+/* PFStrips: match the grey Traffic Manager flight-strip visual language. */
+.pfstrips-page {
+  background: #444 !important;
+  color: #f4f4f4;
+  font-family: Arial, Tahoma, sans-serif;
+}
+.pfstrips-page .section-container { max-width: 1500px; }
+.pfstrips-page > section > header.panel,
+.pfstrips-page > section > div > section.panel {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  box-shadow: none !important;
+}
+.pfstrips-page > section > header.panel { padding: 16px !important; }
+.pfstrips-page .mono { font-family: Arial, Tahoma, sans-serif; letter-spacing: .02em; }
+.pfstrips-page a[href="/dashboard"],
+.pfstrips-page button:not(.tm-strip button) {
+  border-radius: 0;
+}
+.pfstrips-page > section > header.panel a[href="/dashboard"],
+.pfstrips-page > section > header.panel button {
+  border: 1px solid #777 !important;
+  background: #292929 !important;
+  color: #f4f4f4 !important;
+}
+.pfstrips-page > section > header.panel p,
+.pfstrips-page > section > header.panel span { color: #eee !important; }
+.pfstrips-page > section > header.panel h1 { color: #fff !important; }
+.pfstrips-page > section > div > section:first-child:not(.panel) {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  box-shadow: none !important;
+}
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:first-child {
+  border-bottom: 1px solid #777 !important;
+  background: #696969 !important;
+}
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:first-child p,
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:first-child h2 {
+  color: #fff !important;
+}
+.pfstrips-page input:not(.tm-strip input),
+.pfstrips-page select:not(.tm-strip select),
+.pfstrips-page textarea:not(.tm-strip textarea) {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background-color: #484848 !important;
+  color: #fff !important;
+}
+.pfstrips-page input::placeholder { color: #ddd !important; }
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:nth-child(2) {
+  background: #555 !important;
+}
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:nth-child(2) button {
+  border-left-color: #777 !important;
+  color: #fff !important;
+}
+.pfstrips-page > section > div > section:first-child:not(.panel) > div:nth-child(2) button:hover {
+  background: #484848 !important;
+}
+.pfstrips-page .pfstrips-context-menu {
+  border: 1px solid #777;
+  border-radius: 0;
+  background: #555;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.pfstrips-page .pfstrips-context-menu > div { border-color: #777 !important; color: #fff !important; }
+.pfstrips-page .pfstrips-context-menu button { color: #fff; }
+.pfstrips-page .pfstrips-context-menu button:hover { background: #696969; }
+
+/* Embedded Active ATIS panel follows the same grey palette. */
+.pfstrips-page aside,
+.pfstrips-page [class*="atis"] {
+  --tw-border-opacity: 1;
+}
+.pfstrips-page aside {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  box-shadow: none !important;
+  color: #f4f4f4 !important;
+}
+.pfstrips-page aside header,
+.pfstrips-page aside > div:first-child {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background: #696969 !important;
+  color: #fff !important;
+}
+.pfstrips-page aside button {
+  border-radius: 0 !important;
+}
+.pfstrips-page aside article,
+.pfstrips-page aside [class*="rounded"] {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  color: #f4f4f4 !important;
+  box-shadow: none !important;
+}
+.pfstrips-page aside input,
+.pfstrips-page aside select {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background: #484848 !important;
+  color: #fff !important;
+}
+
+/* Connection dialog: grey panels and controls, without cyan accents. */
+.pfstrips-page > section > div.fixed > section {
+  border: 1px solid #888 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  font-family: Arial, Tahoma, sans-serif !important;
+  box-shadow: 0 18px 60px rgba(0,0,0,.65) !important;
+}
+.pfstrips-page > section > div.fixed > section > header,
+.pfstrips-page > section > div.fixed > section > footer {
+  border-color: #777 !important;
+  background: #696969 !important;
+}
+.pfstrips-page > section > div.fixed > section fieldset {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+}
+.pfstrips-page > section > div.fixed > section legend,
+.pfstrips-page > section > div.fixed > section p,
+.pfstrips-page > section > div.fixed > section label,
+.pfstrips-page > section > div.fixed > section span,
+.pfstrips-page > section > div.fixed > section h2,
+.pfstrips-page > section > div.fixed > section div { color: #f4f4f4 !important; }
+.pfstrips-page > section > div.fixed > section button {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #292929 !important;
+  color: #fff !important;
+}
+.pfstrips-page > section > div.fixed > section input,
+.pfstrips-page > section > div.fixed > section select {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #484848 !important;
+  color: #fff !important;
+}
