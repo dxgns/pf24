@@ -42,7 +42,6 @@ declare global {
   }
 }
 
-const DEFAULT_SERVER_ID = "CZHCEKPK";
 const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
 const FRAME_STALE_MS = 30000;
 const DECODED_TRAFFIC_STALE_MS = 90000;
@@ -93,7 +92,7 @@ function configuredServerId() {
   return document
     .querySelector<HTMLElement>("main[data-project-flight-server-id]")
     ?.dataset.projectFlightServerId
-    ?.trim() || DEFAULT_SERVER_ID;
+    ?.trim() || "";
 }
 
 function globalMapPoint(worldX: number, worldZ: number) {
@@ -461,6 +460,11 @@ export function connectProjectFlightTraffic({
     if (currentSocket && (currentSocket.readyState === WebSocket.CONNECTING || currentSocket.readyState === WebSocket.OPEN)) return;
 
     const serverId = configuredServerId();
+    if (!serverId) {
+      onState("OFFLINE");
+      console.error("PF24 Project Flight: falta configurar PROJECT_FLIGHT_SERVER_ID.");
+      return;
+    }
     const WebSocketCtor = window.__PF24_NATIVE_WEBSOCKET__ ?? window.WebSocket;
     const nextSocket = new WebSocketCtor(`${PROJECT_FLIGHT_WS_PREFIX}${encodeURIComponent(serverId)}`);
     socket = nextSocket;
