@@ -438,14 +438,14 @@ function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisco
   const valid=Boolean(callsign && ATC_FREQUENCIES[callsign] && form.facility && facilityMatches && !["NONE","S0"].includes(form.rating) && form.server.trim() && form.password.trim() && form.discordName.trim() && form.robloxName.trim() && info1 && info2 && info3);
   const patch=(key:keyof ConnectForm,value:string)=>setForm(v=>({...v,[key]:value}));
   const label="mb-2 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2 text-[10px] font-semibold tracking-wide text-[#d1d5d8]";
-  const field="h-8 min-w-0 w-full rounded-md border border-[#73797e] bg-[#292d30] px-2 font-mono text-xs text-[#f4f4f4] outline-none focus:border-cyan-300/60";
+  const field="h-8 min-w-0 w-full rounded-md border border-[#73797e] bg-[#292d30] px-2 font-mono text-xs text-[#f4f4f4] outline-none focus:border-[#c0c5c8]";
   const staticField="flex h-8 min-w-0 items-center overflow-hidden rounded-md border border-[#73797e] bg-[#292d30] px-2 font-mono text-[11px] text-[#e4e7e9]";
   const group="min-w-0 rounded-sm border border-[#73797e] bg-[#383d41] p-3";
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 sm:p-5" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className="pfstrips-connect-dialog w-full max-w-[720px] overflow-hidden rounded-xl border border-[#858b90] bg-[#42474b] font-mono text-white shadow-[0_18px_60px_rgba(0,0,0,.65)]">
       <header className="flex items-center justify-between border-b border-[#858b90] bg-[#696f74] px-4 py-3">
         <div><p className="text-[9px] font-bold tracking-[.22em] text-[#e2e5e7]">PF24 · ATC NETWORK</p><h2 className="mt-1 text-sm font-bold tracking-wide text-[#f4f4f4]">CONNECT DIALOG</h2></div>
-        <button type="button" onClick={onClose} aria-label="Cerrar conexión" className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-slate-950/60 text-lg text-[#d1d5d8] hover:border-cyan-300/30 hover:text-white">×</button>
+        <button type="button" onClick={onClose} aria-label="Cerrar conexión" className="flex h-7 w-7 items-center justify-center rounded-md border border-[#858b90] bg-[#292d30] text-lg text-[#d1d5d8] hover:border-[#b0b5b9] hover:text-white">×</button>
       </header>
       <div className="grid gap-3 p-4 sm:grid-cols-2">
         <fieldset className={group}><legend className="px-2 text-[10px] font-bold tracking-[.2em] text-[#e4e7e9]">SERVER</legend>
@@ -467,7 +467,7 @@ function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisco
         </fieldset>
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#777e83] bg-[#383d41] px-4 py-3">
-        <div className="flex gap-2"><button type="button" onClick={onConnect} disabled={!valid||connected||pending} className="rounded-md border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-[10px] font-bold tracking-wider text-[#e4e7e9] hover:bg-cyan-300/20 disabled:opacity-35">CONNECT</button><button type="button" onClick={onDisconnect} disabled={!connected||pending} className="rounded-md border border-white/10 bg-slate-900/70 px-4 py-2 text-[10px] font-bold tracking-wider text-[#d1d5d8] hover:border-white/25 disabled:opacity-35">DISCONNECT</button></div>
+        <div className="flex gap-2"><button type="button" onClick={onConnect} disabled={!valid||connected||pending} className="rounded-md border border-[#a4aaae] bg-[#292d30] px-4 py-2 text-[10px] font-bold tracking-wider text-[#e4e7e9] hover:bg-[#50565b] disabled:opacity-35">CONNECT</button><button type="button" onClick={onDisconnect} disabled={!connected||pending} className="rounded-md border border-[#858b90] bg-[#292d30] px-4 py-2 text-[10px] font-bold tracking-wider text-[#d1d5d8] hover:border-[#b0b5b9] disabled:opacity-35">DISCONNECT</button></div>
         <button type="button" onClick={onClose} className="rounded-md border border-[#858b90] px-4 py-2 text-[10px] font-bold tracking-wider text-[#c0c5c8] hover:text-white">CLOSE</button>
       </footer>
     </section>
