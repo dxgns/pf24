@@ -28,7 +28,7 @@ export default async function PFPilotPage() {
 
   const pilotId = session.user?.email ?? session.user?.name ?? "unknown";
   const pilotName = session.user?.name ?? "Piloto";
-  const projectFlightServerId = (process.env.PROJECT_FLIGHT_SERVER_ID ?? "2ykygVZiX5").trim();
+  const projectFlightServerId = (process.env.PROJECT_FLIGHT_SERVER_ID ?? "CZHCEKPK").trim();
   const robloxUsername = session.user?.robloxUsername?.trim() ?? "";
   const robloxUserId = session.user?.robloxUserId?.trim() ?? "";
 
