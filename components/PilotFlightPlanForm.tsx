@@ -82,7 +82,7 @@ export default function PilotFlightPlanForm() {
       const arrival = readPlanValue(plan, ["arrival", "arrivalIcao", "arrival_icao", "destination", "arrivalAirport"]).toUpperCase();
       const alternate = readPlanValue(plan, ["alternate", "alternateIcao", "alternate_icao", "alternateAirport"]).toUpperCase();
       const speedRaw = readPlanValue(plan, ["cruiseSpeed", "cruise_speed", "speed", "cruisingSpeed"]);
-      const speed = speedRaw.replace(/[^0-9]/g, "").replace(/^0+(?=\\d)/, "").slice(-3);
+      const speed = speedRaw.replace(/[^0-9]/g, "").replace(/^0+/, "").slice(-3);
       const fuel = readPlanValue(plan, ["fuelDuration", "fuel_duration", "endurance", "fuelTime"]);
       const registration = readPlanValue(plan, ["registration", "aircraftRegistration", "aircraft_registration", "tailNumber"]).toUpperCase();
       const route = readPlanValue(plan, ["route", "routeString", "route_string", "flightRoute"]).toUpperCase();
