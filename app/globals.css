@@ -561,3 +561,45 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 
 /* PFStrips landing, traffic context menu and connection dialog. */
 .pfstrips-context-menu{position:fixed;z-index:100;min-width:150px;overflow:hidden;border:1px solid rgba(125,211,252,.28);border-radius:9px;background:#081426;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:4px}.pfstrips-context-menu button{display:block;width:100%;padding:8px 10px;text-align:left;color:#dbeafe;font-size:12px}.pfstrips-context-menu button:hover{background:rgba(56,189,248,.12);color:#fff}.pfstrips-hero{background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(2,6,23,.96));}
+
+
+/* PFStrips page palette: swap blue surfaces to grey; callsign rows stay navy.
+   The .tm-strip Traffic Manager cards are intentionally excluded. */
+.pfstrips-shell { background: #444 !important; }
+.pfstrips-shell > section > header.panel {
+  border: 1px solid #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  box-shadow: none !important;
+}
+.pfstrips-shell > section > header.panel a,
+.pfstrips-shell > section > header.panel button {
+  border-radius: 0 !important;
+}
+.pfstrips-traffic-list {
+  border-color: #777 !important;
+  border-radius: 0 !important;
+  background: #555 !important;
+  box-shadow: none !important;
+}
+.pfstrips-traffic-list > div:first-child {
+  border-color: #777 !important;
+  background: #696969 !important;
+}
+.pfstrips-traffic-list input {
+  border-color: #888 !important;
+  border-radius: 0 !important;
+  background: #484848 !important;
+  color: #fff !important;
+}
+.pfstrips-traffic-list > div:nth-child(2) {
+  background: #555 !important;
+}
+.pfstrips-callsign-row {
+  background: #071426 !important;
+  color: #f4f4f4 !important;
+}
+.pfstrips-callsign-row:hover {
+  border-left-color: #aaa !important;
+  background: #0b1d32 !important;
+}
