@@ -88,7 +88,7 @@ const TELEPHONY_TO_ICAO: Record<string, string> = {
 };
 
 function configuredServerId() {
-  if (typeof document === "undefined") return DEFAULT_SERVER_ID;
+  if (typeof document === "undefined") return "";
   return document
     .querySelector<HTMLElement>("main[data-project-flight-server-id]")
     ?.dataset.projectFlightServerId
