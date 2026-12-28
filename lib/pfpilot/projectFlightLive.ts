@@ -42,8 +42,7 @@ declare global {
   }
 }
 
-const DEFAULT_SERVER_ID = "2ykygVZiX5";
-const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
+const PROJECT_FLIGHT_WS_URL = "wss://api.project-flight.com/v4/traffic/gateway";
 const FRAME_STALE_MS = 30000;
 const DECODED_TRAFFIC_STALE_MS = 90000;
 const WATCHDOG_INTERVAL_MS = 1000;
@@ -87,14 +86,6 @@ const TELEPHONY_TO_ICAO: Record<string, string> = {
   WIZZ: "WZZ",
   KLM: "KLM",
 };
-
-function configuredServerId() {
-  if (typeof document === "undefined") return DEFAULT_SERVER_ID;
-  return document
-    .querySelector<HTMLElement>("main[data-project-flight-server-id]")
-    ?.dataset.projectFlightServerId
-    ?.trim() || DEFAULT_SERVER_ID;
-}
 
 function globalMapPoint(worldX: number, worldZ: number) {
   return {
@@ -460,9 +451,8 @@ export function connectProjectFlightTraffic({
     const currentSocket = socket;
     if (currentSocket && (currentSocket.readyState === WebSocket.CONNECTING || currentSocket.readyState === WebSocket.OPEN)) return;
 
-    const serverId = configuredServerId();
     const WebSocketCtor = window.__PF24_NATIVE_WEBSOCKET__ ?? window.WebSocket;
-    const nextSocket = new WebSocketCtor(`${PROJECT_FLIGHT_WS_PREFIX}${encodeURIComponent(serverId)}`);
+    const nextSocket = new WebSocketCtor(PROJECT_FLIGHT_WS_URL);
     socket = nextSocket;
     nextSocket.binaryType = "arraybuffer";
     socketOpenedAt = Date.now();
