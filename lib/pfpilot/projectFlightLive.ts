@@ -42,7 +42,8 @@ declare global {
   }
 }
 
-const PROJECT_FLIGHT_WS_URL = "wss://api.project-flight.com/v4/traffic/gateway";
+// Temporary live-feed endpoint supplied for PF24 testing. Server ID is intentionally unused.
+const PROJECT_FLIGHT_WS_URL = "wss://apiv3.project-flight.com/live?t=ouuxZy7kOCuMXlqItA8gXNQ3o3GluWiM";
 const FRAME_STALE_MS = 30000;
 const DECODED_TRAFFIC_STALE_MS = 90000;
 const WATCHDOG_INTERVAL_MS = 1000;
