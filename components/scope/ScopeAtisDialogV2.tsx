@@ -476,21 +476,21 @@ export default function ScopeAtisDialogV2({ controllerName, embedded = false, co
     </div>
   );
   if (embedded) return (
-    <aside className="pfstrips-atis-panel min-w-0 overflow-hidden rounded-xl border border-cyan-300/20 bg-[#071426] shadow-[0_8px_28px_rgba(0,0,0,.28)]">
-      <div className="flex items-center justify-between gap-3 border-b border-cyan-300/15 bg-[#0b1d32] px-4 py-4">
-        <div><p className="mono text-[10px] font-bold tracking-[0.2em] text-cyan-300/70">PF24 · WEATHER INFORMATION</p><h2 className="mt-1 font-mono text-lg font-bold tracking-wide text-slate-100">ATIS ACTIVOS</h2></div>
-        <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 font-mono text-[10px] font-bold tracking-wide text-cyan-100 transition-colors hover:bg-cyan-300/20">GESTIONAR</button>
+    <aside className="pfstrips-atis-panel min-w-0 overflow-hidden rounded-xl border border-[#73797e] bg-[#42474b] shadow-[0_8px_28px_rgba(0,0,0,.28)]">
+      <div className="flex items-center justify-between gap-3 border-b border-[#858b90] bg-[#696f74] px-4 py-4">
+        <div><p className="mono text-[10px] font-bold tracking-[0.2em] text-[#e2e5e7]">PF24 · WEATHER INFORMATION</p><h2 className="mt-1 font-mono text-lg font-bold tracking-wide text-[#f4f4f4]">ATIS ACTIVOS</h2></div>
+        <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-[#a4aaae] bg-[#292d30] px-3 py-2 font-mono text-[10px] font-bold tracking-wide text-[#f4f4f4] transition-colors hover:bg-[#50565b]">GESTIONAR</button>
       </div>
-      <div className="space-y-2 bg-[#050f1e] p-3">
-        {activeMessages.length === 0 ? <p className="rounded-lg border border-cyan-300/10 bg-[#071426] px-3 py-8 text-center font-mono text-[11px] text-slate-500">NO ACTIVE ATIS BROADCASTS</p> : activeMessages.map((item) => {
+      <div className="space-y-2 bg-[#363b3f] p-3">
+        {activeMessages.length === 0 ? <p className="rounded-sm border border-[#697177] bg-[#292d30] px-3 py-8 text-center font-mono text-[11px] text-[#c0c5c8]">NO ACTIVE ATIS BROADCASTS</p> : activeMessages.map((item) => {
           const summary = metarSummary(item.metar);
           const expanded = expandedAtis === item.airport;
-          return <article key={item.airport} className="rounded-lg border border-cyan-300/15 bg-[#071426] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.025)]">
+          return <article key={item.airport} className="rounded-sm border border-[#697177] bg-[#292d30] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.025)]">
             <button type="button" data-atis-summary onClick={() => setExpandedAtis(current => current === item.airport ? null : item.airport)} aria-expanded={expanded} className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-xs leading-relaxed text-slate-200 hover:text-white">
-              <strong className="text-cyan-200">{item.letter}</strong><span className="text-slate-500">·</span><strong className="text-slate-100">{item.airport}</strong><span className="text-slate-500">·</span><span>{summary.wind}</span><span className="text-slate-500">·</span><span className="text-emerald-200">{summary.qnh}</span>
+              <strong className="text-[#f4f4f4]">{item.letter}</strong><span className="text-[#9ba2a7]">·</span><strong className="text-[#f4f4f4]">{item.airport}</strong><span className="text-[#9ba2a7]">·</span><span>{summary.wind}</span><span className="text-[#9ba2a7]">·</span><span className="text-[#e0e4e6]">{summary.qnh}</span>
             </button>
-            {expanded && <p className="mt-2 border-t border-white/10 pt-2 font-mono text-[11px] leading-relaxed text-slate-300 [overflow-wrap:anywhere]">{item.metar || "METAR no disponible."}</p>}
-            <p className="mt-2 border-t border-white/5 pt-2 text-[10px] text-slate-500">{item.createdBy || "PF24"} · {item.createdAt ? new Date(item.createdAt).toISOString().slice(11,16) + "Z" : ""}</p>
+            {expanded && <p className="mt-2 border-t border-[#555c61] pt-2 font-mono text-[11px] leading-relaxed text-[#c0c5c8] [overflow-wrap:anywhere]">{item.metar || "METAR no disponible."}</p>}
+            <p className="mt-2 border-t border-white/5 pt-2 text-[10px] text-[#9ba2a7]">{item.createdBy || "PF24"} · {item.createdAt ? new Date(item.createdAt).toISOString().slice(11,16) + "Z" : ""}</p>
           </article>;
         })}
       </div>
