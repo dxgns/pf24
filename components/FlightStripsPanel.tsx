@@ -442,7 +442,7 @@ function PFStripsConnectDialog({form,setForm,connected,pending,onConnect,onDisco
   const staticField="flex h-8 min-w-0 items-center overflow-hidden rounded-md border border-cyan-300/10 bg-[#020b18] px-2 font-mono text-[11px] text-cyan-100";
   const group="min-w-0 rounded-xl border border-white/10 bg-[#0a1728] p-3";
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 sm:p-5" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
-    <section className="w-full max-w-[720px] overflow-hidden rounded-xl border border-cyan-300/25 bg-[#071426] font-mono text-white shadow-[0_18px_60px_rgba(0,0,0,.65)]">
+    <section className="pfstrips-connect-dialog w-full max-w-[720px] overflow-hidden rounded-xl border border-cyan-300/25 bg-[#071426] font-mono text-white shadow-[0_18px_60px_rgba(0,0,0,.65)]">
       <header className="flex items-center justify-between border-b border-cyan-300/15 bg-[#0b1d32] px-4 py-3">
         <div><p className="text-[9px] font-bold tracking-[.22em] text-cyan-300/70">PF24 · ATC NETWORK</p><h2 className="mt-1 text-sm font-bold tracking-wide text-slate-100">CONNECT DIALOG</h2></div>
         <button type="button" onClick={onClose} aria-label="Cerrar conexión" className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-slate-950/60 text-lg text-slate-300 hover:border-cyan-300/30 hover:text-white">×</button>
