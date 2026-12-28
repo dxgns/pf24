@@ -63,7 +63,6 @@ type Props = {
 };
 
 const PROJECT_FLIGHT_WS_URL = "wss://api.project-flight.com/v4/traffic/gateway";
-const DEFAULT_SERVER_ID = "2ykygVZiX5";
 const VIEWPORT_KEY = "pf24_scope_radar_viewport_v1";
 const VIEWPORT_EVENT = "pf24-radar-viewport";
 const CONNECTION_EVENT = "pf24-scope-connection-change";
@@ -362,14 +361,8 @@ function isTrafficRecord(bytes: Uint8Array) {
 
 function recordsFromMessage(bytes: Uint8Array) {
   const records: Uint8Array[] = [];
-  const visited = new Set<string>();
-
   const visit = (input: Uint8Array, depth: number) => {
     if (depth > 6 || input.length < 2) return;
-    // Avoid repeatedly parsing identical nested payloads.
-    const fingerprint = `${input.length}:${input[0]}:${input[1]}:${input[input.length - 1]}`;
-    if (visited.has(fingerprint)) return;
-    visited.add(fingerprint);
 
     if (isTrafficRecord(input)) {
       records.push(input);
@@ -495,7 +488,7 @@ function DragEdges({ onMouseDown }: { onMouseDown: (event: ReactMouseEvent<HTMLE
   </>;
 }
 
-export default function ProjectFlightTrafficV6({ initialPlans, serverId }: Props) {
+export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [hostSize, setHostSize] = useState<Point>({ x: 1, y: 1 });
