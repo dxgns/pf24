@@ -62,7 +62,8 @@ type Props = {
   serverId: string;
 };
 
-const PROJECT_FLIGHT_WS_URL = "wss://api.project-flight.com/v4/traffic/gateway";
+// Temporary live-feed endpoint supplied for PF24 testing. Server ID is intentionally unused.
+const PROJECT_FLIGHT_WS_URL = "wss://apiv3.project-flight.com/live?t=ouuxZy7kOCuMXlqItA8gXNQ3o3GluWiM";
 const VIEWPORT_KEY = "pf24_scope_radar_viewport_v1";
 const VIEWPORT_EVENT = "pf24-radar-viewport";
 const CONNECTION_EVENT = "pf24-scope-connection-change";
