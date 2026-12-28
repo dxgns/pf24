@@ -605,7 +605,7 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .pfstrips-shell .pfstrips-atis-panel>div:first-child button{border:1px solid #a4aaae!important;border-radius:3px!important;background:#292d30!important;color:#fff!important}
 .pfstrips-shell .pfstrips-atis-panel>div:first-child button:hover{background:#383d41!important}
 .pfstrips-shell>section>div>section.panel>div:first-child{border-bottom:1px solid #6d7479!important;background:#50565b!important}
-.pfstrips-shell>section>div>section.panel input,.pfstrips-shell>section>div>section.panel select{border:1px solid #777e83!important;border-radius:3px!important;background:#292d30!important;color:#f4f4f4!important}
+.pfstrips-shell>section>div>section.panel input:not(.tm-strip input),.pfstrips-shell>section>div>section.panel select:not(.tm-strip select){border:1px solid #777e83!important;border-radius:3px!important;background:#292d30!important;color:#f4f4f4!important}
 .pfstrips-shell .pfstrips-context-menu{border:1px solid #858b90!important;border-radius:3px!important;background:#363b3f!important;box-shadow:0 14px 34px rgba(0,0,0,.45)!important}
 .pfstrips-shell .pfstrips-context-menu>div{border-color:#60666b!important;color:#e0e4e6!important}
 .pfstrips-shell .pfstrips-context-menu button{color:#f4f4f4!important}
