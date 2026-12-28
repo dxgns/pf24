@@ -62,8 +62,8 @@ type Props = {
   serverId: string;
 };
 
-// Temporary live-feed endpoint supplied for PF24 testing. Server ID is intentionally unused.
-const PROJECT_FLIGHT_WS_URL = "wss://apiv3.project-flight.com/live?t=ouuxZy7kOCuMXlqItA8gXNQ3o3GluWiM";
+// Project Flight live gateway. Tickets are short-lived and must be requested for each connection.
+const PROJECT_FLIGHT_API_URL = "https://apiv3.project-flight.com";
 const VIEWPORT_KEY = "pf24_scope_radar_viewport_v1";
 const VIEWPORT_EVENT = "pf24-radar-viewport";
 const CONNECTION_EVENT = "pf24-scope-connection-change";
@@ -489,7 +489,7 @@ function DragEdges({ onMouseDown }: { onMouseDown: (event: ReactMouseEvent<HTMLE
   </>;
 }
 
-export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
+export default function ProjectFlightTrafficV6({ initialPlans, serverId }: Props) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [hostSize, setHostSize] = useState<Point>({ x: 1, y: 1 });
@@ -517,7 +517,6 @@ export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
   const headingDragRef = useRef<{ id: string } | null>(null);
   const lastPointerRef = useRef({ x: 0, y: 0 });
 
-  const wsUrl = PROJECT_FLIGHT_WS_URL;
 
   const selected = useMemo(
     () => traffic.find((item) => item.id === selectedId) ?? null,
@@ -685,17 +684,83 @@ export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
       }
     };
 
-    const open = () => {
-      if (disposed || !connected || socketRef.current) return;
-      const socket = new WebSocket(wsUrl);
+    let opening = false;
+    let reconnectAttempt = 0;
+
+    const scheduleReconnect = () => {
+      if (disposed || !connected || reconnectRef.current !== null) return;
+      const delay = Math.min(15000, 2000 * 2 ** Math.min(reconnectAttempt, 3));
+      reconnectAttempt += 1;
+      reconnectRef.current = window.setTimeout(() => {
+        reconnectRef.current = null;
+        void open();
+      }, delay);
+    };
+
+    const open = async () => {
+      if (disposed || !connected || socketRef.current || opening) return;
+      opening = true;
+
+      let ticket: string;
+      try {
+        const response = await fetch(`${PROJECT_FLIGHT_API_URL}/live/ticket`, {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(`Project Flight ticket request rejected (${response.status}); the PF24 origin may not have an authorized Project Flight session.`);
+        }
+        if (!response.ok) throw new Error(`Project Flight ticket request failed (${response.status})`);
+
+        const payload: unknown = await response.json();
+        const data = payload && typeof payload === "object"
+          ? (payload as { data?: unknown }).data
+          : null;
+        const value = data && typeof data === "object"
+          ? (data as { ticket?: unknown }).ticket
+          : null;
+        if (typeof value !== "string" || !value.trim()) {
+          throw new Error("Project Flight ticket response did not contain data.ticket");
+        }
+        ticket = value.trim();
+      } catch (error) {
+        opening = false;
+        if (!disposed) {
+          console.warn("PF24 Scope: unable to obtain Project Flight live ticket.", error);
+          publishFeedStatus(false);
+          scheduleReconnect();
+        }
+        return;
+      }
+
+      opening = false;
+      if (disposed || !connected) return;
+
+      const socketUrl = new URL("/live", PROJECT_FLIGHT_API_URL);
+      socketUrl.protocol = "wss:";
+      socketUrl.searchParams.set("t", ticket);
+
+      const socket = new WebSocket(socketUrl.toString());
       socket.binaryType = "arraybuffer";
       socketRef.current = socket;
 
-      socket.onopen = () => publishFeedStatus(true);
+      socket.onopen = () => {
+        if (disposed || socketRef.current !== socket) return;
+        reconnectAttempt = 0;
+        try {
+          socket.send(JSON.stringify({ op: "subscribe", server: serverId.trim() }));
+          publishFeedStatus(true);
+        } catch (error) {
+          console.warn("PF24 Scope: Project Flight subscription failed.", error);
+          socket.close();
+        }
+      };
 
       socket.onmessage = (event) => {
         void decodeMessage(event.data).then((decoded) => {
-          if (disposed || decoded.length === 0) return;
+          if (disposed || socketRef.current !== socket || decoded.length === 0) return;
           publishFeedStatus(true);
           const now = performance.now();
 
@@ -730,6 +795,8 @@ export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
             });
           }
           publishTraffic();
+        }).catch((error) => {
+          console.warn("PF24 Scope: failed to decode Project Flight live message.", error);
         });
       };
 
@@ -741,15 +808,12 @@ export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
         publishFeedStatus(false);
         if (socketRef.current === socket) socketRef.current = null;
         if (disposed || !connected) return;
-        reconnectRef.current = window.setTimeout(() => {
-          reconnectRef.current = null;
-          open();
-        }, 2000);
+        scheduleReconnect();
       };
     };
 
     const sweep = window.setInterval(publishTraffic, STALE_SWEEP_MS);
-    if (connected) open();
+    if (connected) void open();
     else {
       stop();
       setTraffic([]);
@@ -766,7 +830,7 @@ export default function ProjectFlightTrafficV6({ initialPlans }: Props) {
       window.clearInterval(sweep);
       stop();
     };
-  }, [connected, wsUrl]);
+  }, [connected, serverId,]);
 
   useEffect(() => {
     const onToolbar = (event: MouseEvent) => {
