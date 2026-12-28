@@ -62,7 +62,7 @@ type Props = {
   serverId: string;
 };
 
-const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
+const PROJECT_FLIGHT_WS_URL = "wss://api.project-flight.com/v4/traffic/gateway";
 const DEFAULT_SERVER_ID = "2ykygVZiX5";
 const VIEWPORT_KEY = "pf24_scope_radar_viewport_v1";
 const VIEWPORT_EVENT = "pf24-radar-viewport";
@@ -361,14 +361,32 @@ function isTrafficRecord(bytes: Uint8Array) {
 }
 
 function recordsFromMessage(bytes: Uint8Array) {
-  if (isTrafficRecord(bytes)) return [bytes];
-  try {
-    return parseFields(bytes)
-      .filter((field) => field.wire === 2 && field.bytes && isTrafficRecord(field.bytes))
-      .map((field) => field.bytes as Uint8Array);
-  } catch {
-    return [];
-  }
+  const records: Uint8Array[] = [];
+  const visited = new Set<string>();
+
+  const visit = (input: Uint8Array, depth: number) => {
+    if (depth > 6 || input.length < 2) return;
+    // Avoid repeatedly parsing identical nested payloads.
+    const fingerprint = `${input.length}:${input[0]}:${input[1]}:${input[input.length - 1]}`;
+    if (visited.has(fingerprint)) return;
+    visited.add(fingerprint);
+
+    if (isTrafficRecord(input)) {
+      records.push(input);
+      return;
+    }
+
+    try {
+      for (const field of parseFields(input)) {
+        if (field.wire === 2 && field.bytes?.length) visit(field.bytes, depth + 1);
+      }
+    } catch {
+      // Gateway envelopes may contain non-Protobuf metadata fields.
+    }
+  };
+
+  visit(bytes, 0);
+  return records;
 }
 
 function decodeBinary(bytes: Uint8Array): Omit<Traffic, "verticalRate">[] {
@@ -505,10 +523,7 @@ export default function ProjectFlightTrafficV6({ initialPlans, serverId }: Props
   const headingDragRef = useRef<{ id: string } | null>(null);
   const lastPointerRef = useRef({ x: 0, y: 0 });
 
-  const wsUrl = useMemo(() => {
-    const id = serverId.trim() || DEFAULT_SERVER_ID;
-    return `${PROJECT_FLIGHT_WS_PREFIX}${id}`;
-  }, [serverId]);
+  const wsUrl = PROJECT_FLIGHT_WS_URL;
 
   const selected = useMemo(
     () => traffic.find((item) => item.id === selectedId) ?? null,
