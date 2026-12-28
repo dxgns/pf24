@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { importActivePFBriefPlan } from "@/app/actions/importPFBriefPlan";
 import { createFlightPlan } from "@/app/actions/createFlightPlan";
 import {
   normalizeAircraftRegistration,
@@ -31,6 +32,88 @@ export default function PilotFlightPlanForm() {
   const [callsign, setCallsign] = useState("");
   const [gameCallsign, setGameCallsign] = useState("");
   const [gameCallsignEdited, setGameCallsignEdited] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function readPlanValue(plan: Record<string, unknown>, keys: string[]) {
+    for (const key of keys) {
+      const value = plan[key];
+      if (typeof value === "string" || typeof value === "number") {
+        const text = String(value).trim();
+        if (text) return text;
+      }
+    }
+    return "";
+  }
+
+  function setImportedField(name: string, value: string) {
+    if (!value || !formRef.current) return;
+    const field = formRef.current.elements.namedItem(name);
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+    if (field instanceof HTMLSelectElement && !Array.from(field.options).some((option) => option.value === value)) {
+      field.add(new Option(value, value));
+    }
+    field.value = value;
+  }
+
+  async function handlePFBriefImport() {
+    setError("");
+    setSuccess("");
+    setIsImporting(true);
+    try {
+      const result = await importActivePFBriefPlan();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      const raw = result.plan;
+      const nested = raw.flightPlan ?? raw.flight_plan ?? raw.plan;
+      const plan = nested && typeof nested === "object"
+        ? nested as Record<string, unknown>
+        : raw;
+
+      const importedCallsign = readPlanValue(plan, ["callsign", "callSign", "flightCallsign", "aircraftCallsign", "identifier"]).toUpperCase();
+      const game = readPlanValue(plan, ["gameCallsign", "game_callsign", "projectFlightCallsign", "simulatorCallsign"]) || importedCallsign;
+      const aircraft = readPlanValue(plan, ["aircraftType", "aircraft_type", "aircraft", "aircraftCode", "type"]).toUpperCase();
+      const rawRules = readPlanValue(plan, ["flightRules", "flight_rules", "rules", "flightRule", "flight_rules_code"]).toUpperCase();
+      const rules = ({ I: "IFR", V: "VFR", Y: "YFR", Z: "ZFR" } as Record<string, string>)[rawRules] || rawRules;
+      const departure = readPlanValue(plan, ["departure", "departureIcao", "departure_icao", "origin", "departureAirport"]).toUpperCase();
+      const arrival = readPlanValue(plan, ["arrival", "arrivalIcao", "arrival_icao", "destination", "arrivalAirport"]).toUpperCase();
+      const alternate = readPlanValue(plan, ["alternate", "alternateIcao", "alternate_icao", "alternateAirport"]).toUpperCase();
+      const speedRaw = readPlanValue(plan, ["cruiseSpeed", "cruise_speed", "speed", "cruisingSpeed"]);
+      const speed = speedRaw.replace(/[^0-9]/g, "").replace(/^0+/, "").slice(-3);
+      const fuel = readPlanValue(plan, ["fuelDuration", "fuel_duration", "endurance", "fuelTime"]);
+      const registration = readPlanValue(plan, ["registration", "aircraftRegistration", "aircraft_registration", "tailNumber"]).toUpperCase();
+      const route = readPlanValue(plan, ["route", "routeString", "route_string", "flightRoute"]).toUpperCase();
+      const altitudeRaw = readPlanValue(plan, ["flightLevel", "flight_level", "cruiseAltitude", "cruise_altitude", "altitude", "plannedAltitude"]).toUpperCase();
+      const altitudeDigits = altitudeRaw.replace(/[^0-9]/g, "");
+      const flightLevel = altitudeDigits.length > 3 ? String(Math.round(Number(altitudeDigits) / 100)).slice(0, 3) : altitudeDigits.slice(0, 3);
+      const notes = readPlanValue(plan, ["notes", "remarks", "comments", "otherInformation"]);
+
+      setCallsign(importedCallsign);
+      setGameCallsign(game);
+      setGameCallsignEdited(true);
+      setImportedField("gameCallsign", game);
+      setImportedField("aircraftType", aircraft);
+      setImportedField("flightRules", rules);
+      setImportedField("departure", departure);
+      setImportedField("arrival", arrival);
+      setImportedField("alternate", alternate);
+      setImportedField("cruiseSpeed", speed);
+      setImportedField("fuelDuration", formatFuelDuration(fuel));
+      setImportedField("registration", registration);
+      setImportedField("route", route);
+      setImportedField("flightLevel", flightLevel);
+      setImportedField("notes", notes);
+      setSuccess("Plan de PFBrief cargado. Revisa los datos y completa cualquier campo que no venga informado antes de crearlo.");
+    } catch (error) {
+      console.error("PF24 PFBrief import UI error:", error);
+      setError("No se pudo cargar el plan de PFBrief.");
+    } finally {
+      setIsImporting(false);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,7 +165,18 @@ export default function PilotFlightPlanForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 grid gap-4">
+      <div className="mt-6">
+        <button
+          type="button"
+          onClick={handlePFBriefImport}
+          disabled={isImporting || isSubmitting}
+          className="w-full rounded-xl border border-sky-400/40 bg-sky-400/10 p-3 font-semibold text-sky-200 transition hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isImporting ? "Consultando PFBrief..." : "Importar desde PFBrief"}
+        </button>
+      </div>
+
+      <form ref={formRef} onSubmit={handleSubmit} className="mt-6 grid gap-4">
         <input
           name="callsign"
           placeholder="Callsign"

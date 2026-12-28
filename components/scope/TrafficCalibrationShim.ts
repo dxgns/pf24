@@ -1,4 +1,7 @@
-const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
+const PROJECT_FLIGHT_WS_PREFIXES = [
+  "wss://v3api.project-flight.com/v3/traffic/server/ws/",
+  "wss://api.project-flight.com/v4/traffic/gateway",
+];
 
 // Wide-area Project Flight -> Scope calibration using the measured anchors
 // spread across the full map. This remains the global coordinate frame.
@@ -284,7 +287,7 @@ export function installTrafficCalibrationShim() {
     constructor(url: string | URL, protocols?: string | string[]) {
       super(url, protocols);
 
-      const shouldCalibrate = String(url).startsWith(PROJECT_FLIGHT_WS_PREFIX);
+      const shouldCalibrate = PROJECT_FLIGHT_WS_PREFIXES.some((prefix) => String(url).startsWith(prefix));
       if (!shouldCalibrate) return;
 
       super.addEventListener("message", (event: MessageEvent) => {

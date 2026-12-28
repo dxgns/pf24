@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { supabase } from "@/lib/supabase";
+import { PROJECT_FLIGHT_V4_GATEWAY_URL } from "@/lib/projectFlight/api-v4";
 import type { ScopeFlightPlan } from "@/lib/scope/types";
 import { MAP_BOUNDS } from "@/lib/scope/mapData";
 import { scopeClientPointToLocal } from "@/lib/scope/domCoordinates";
@@ -62,8 +63,8 @@ type Props = {
   serverId: string;
 };
 
-const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
-const DEFAULT_SERVER_ID = "2ykygVZiX5";
+// API V4 exposes the live traffic WebSocket at a single gateway endpoint.
+const PROJECT_FLIGHT_WS_URL = PROJECT_FLIGHT_V4_GATEWAY_URL;
 const VIEWPORT_KEY = "pf24_scope_radar_viewport_v1";
 const VIEWPORT_EVENT = "pf24-radar-viewport";
 const CONNECTION_EVENT = "pf24-scope-connection-change";
@@ -505,10 +506,7 @@ export default function ProjectFlightTrafficV6({ initialPlans, serverId }: Props
   const headingDragRef = useRef<{ id: string } | null>(null);
   const lastPointerRef = useRef({ x: 0, y: 0 });
 
-  const wsUrl = useMemo(() => {
-    const id = serverId.trim() || DEFAULT_SERVER_ID;
-    return `${PROJECT_FLIGHT_WS_PREFIX}${id}`;
-  }, [serverId]);
+  const wsUrl = PROJECT_FLIGHT_WS_URL;
 
   const selected = useMemo(
     () => traffic.find((item) => item.id === selectedId) ?? null,

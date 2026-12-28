@@ -1,4 +1,7 @@
-const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
+const PROJECT_FLIGHT_WS_PREFIXES = [
+  "wss://v3api.project-flight.com/v3/traffic/server/ws/",
+  "wss://api.project-flight.com/v4/traffic/gateway",
+];
 
 // The calibration shim runs before this one. Complete traffic records therefore
 // already contain calibrated legacy X/Z values. Project Flight can also emit
@@ -301,7 +304,7 @@ export function installProjectFlightLiveUpdateShim() {
 
     constructor(url: string | URL, protocols?: string | string[]) {
       super(url, protocols);
-      this.pf24Hydrate = String(url).startsWith(PROJECT_FLIGHT_WS_PREFIX);
+      this.pf24Hydrate = PROJECT_FLIGHT_WS_PREFIXES.some((prefix) => String(url).startsWith(prefix));
       if (!this.pf24Hydrate) return;
 
       super.onmessage = (event: MessageEvent) => {

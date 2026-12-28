@@ -7,6 +7,13 @@
     "global_fetch_strictly_public"
   ],
   "keep_vars": true,
+  "vars": {
+    "AUTH_DISCORD_ID": "1518416250680770571",
+    "AUTH_URL": "https://pf24.lat",
+    "MAINTENANCE_MODE": "false",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://dbhaeqslxnjqiktqerah.supabase.co",
+    "PROJECT_FLIGHT_SERVER_ID": "CZHCEKPK"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
