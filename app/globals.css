@@ -563,43 +563,68 @@ main.fixed > section > div.absolute.z-30:has(button[aria-label="Cerrar HOLD LIST
 .pfstrips-context-menu{position:fixed;z-index:100;min-width:150px;overflow:hidden;border:1px solid rgba(125,211,252,.28);border-radius:9px;background:#081426;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:4px}.pfstrips-context-menu button{display:block;width:100%;padding:8px 10px;text-align:left;color:#dbeafe;font-size:12px}.pfstrips-context-menu button:hover{background:rgba(56,189,248,.12);color:#fff}.pfstrips-hero{background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(2,6,23,.96));}
 
 
-/* PFStrips page palette: swap blue surfaces to grey; callsign rows stay navy.
-   The .tm-strip Traffic Manager cards are intentionally excluded. */
-.pfstrips-shell { background: #444 !important; }
-.pfstrips-shell > section > header.panel {
-  border: 1px solid #777 !important;
-  border-radius: 0 !important;
-  background: #555 !important;
-  box-shadow: none !important;
+
+/* PFStrips page visual system. The individual .tm-strip cards above are excluded. */
+.pfstrips-shell {
+  --pf-bg:#303438;--pf-surface:#42474b;--pf-raised:#50565b;--pf-title:#696f74;
+  --pf-border:#73797e;--pf-control:#292d30;--pf-hover:#383d41;--pf-text:#f4f4f4;
+  background:var(--pf-bg)!important;color:var(--pf-text);font-family:Arial,Tahoma,sans-serif;
 }
-.pfstrips-shell > section > header.panel a,
-.pfstrips-shell > section > header.panel button {
-  border-radius: 0 !important;
-}
-.pfstrips-traffic-list {
-  border-color: #777 !important;
-  border-radius: 0 !important;
-  background: #555 !important;
-  box-shadow: none !important;
-}
-.pfstrips-traffic-list > div:first-child {
-  border-color: #777 !important;
-  background: #696969 !important;
-}
-.pfstrips-traffic-list input {
-  border-color: #888 !important;
-  border-radius: 0 !important;
-  background: #484848 !important;
-  color: #fff !important;
-}
-.pfstrips-traffic-list > div:nth-child(2) {
-  background: #555 !important;
-}
-.pfstrips-callsign-row {
-  background: #071426 !important;
-  color: #f4f4f4 !important;
-}
-.pfstrips-callsign-row:hover {
-  border-left-color: #aaa !important;
-  background: #0b1d32 !important;
-}
+.pfstrips-shell>section{width:min(94%,1500px);max-width:1500px}
+.pfstrips-shell>section>header.panel{border:1px solid var(--pf-border)!important;border-radius:3px!important;background:linear-gradient(180deg,#50565b,#41464a)!important;box-shadow:0 10px 28px rgba(0,0,0,.22)!important;padding:22px 26px!important}
+.pfstrips-shell>section>header.panel>div:first-child{padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.12)}
+.pfstrips-shell>section>header.panel a{border:1px solid #858b90!important;border-radius:3px!important;background:#292d30!important;color:#f4f4f4!important;transition:background .15s,border-color .15s}
+.pfstrips-shell>section>header.panel a:hover{background:#383d41!important;border-color:#b0b5b9!important}
+.pfstrips-shell>section>header.panel p:first-child{color:#d4d8db!important;letter-spacing:.2em}
+.pfstrips-shell>section>header.panel h1{color:#fff;letter-spacing:-.045em}
+.pfstrips-shell>section>header.panel p:not(:first-child){color:#c0c5c8!important}
+.pfstrips-shell>section>header.panel>div:last-child{margin-top:18px!important}
+.pfstrips-shell>section>header.panel>div:last-child>span{border:1px solid #81888d!important;border-radius:3px!important;background:#292d30!important;color:#e4e7e9!important}
+.pfstrips-shell>section>header.panel>div:last-child>button{min-height:36px;border:1px solid #a4aaae!important;border-radius:3px!important;background:#292d30!important;color:#fff!important;transition:background .15s,border-color .15s}
+.pfstrips-shell>section>header.panel>div:last-child>button:hover{background:#383d41!important;border-color:#d0d4d6!important}
+.pfstrips-shell>section>header.panel>div:last-child>button:last-child:not(:first-child){border-color:#9b7777!important;color:#f0dada!important}
+.pfstrips-shell .pfstrips-traffic-list,.pfstrips-shell .pfstrips-atis-panel,.pfstrips-shell>section>div>section.panel{overflow:hidden;border:1px solid var(--pf-border)!important;border-radius:3px!important;background:var(--pf-surface)!important;box-shadow:0 10px 26px rgba(0,0,0,.2)!important}
+.pfstrips-shell .pfstrips-traffic-list>div:first-child,.pfstrips-shell .pfstrips-atis-panel>div:first-child{border-bottom:1px solid #858b90!important;background:var(--pf-title)!important;padding:15px 17px!important}
+.pfstrips-shell .pfstrips-traffic-list>div:first-child p,.pfstrips-shell .pfstrips-atis-panel>div:first-child p{color:#e2e5e7!important}
+.pfstrips-shell .pfstrips-traffic-list>div:first-child h2,.pfstrips-shell .pfstrips-atis-panel>div:first-child h2{color:#fff!important;font-size:15px;letter-spacing:.08em}
+.pfstrips-shell .pfstrips-traffic-list>div:first-child input{height:38px;max-width:440px;border:1px solid #777e83!important;border-radius:3px!important;background:#292d30!important;color:#fff!important;font-family:Arial,Tahoma,sans-serif!important}
+.pfstrips-shell .pfstrips-traffic-list>div:first-child input::placeholder{color:#aeb4b8!important}
+.pfstrips-shell .pfstrips-traffic-list>div:nth-child(2){background:#363b3f!important}
+.pfstrips-shell .pfstrips-callsign-row{min-height:54px;border-bottom:1px solid #555c61;border-left:3px solid transparent!important;background:#363b3f!important;color:#f4f4f4!important;padding:13px 17px!important}
+.pfstrips-shell .pfstrips-callsign-row:hover{border-left-color:#c3c8cb!important;background:#4a5055!important}
+.pfstrips-shell .pfstrips-callsign-row>span:first-child{color:#fff!important;font-size:13px}
+.pfstrips-shell .pfstrips-callsign-row>span:last-child{color:#c3c8cb!important}
+.pfstrips-shell .pfstrips-callsign-row>span:last-child span{color:#92999e!important}
+.pfstrips-shell .pfstrips-traffic-list>div:last-child:not(:first-child){background:#363b3f!important;color:#c0c5c8!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2){background:#363b3f!important;padding:12px!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2) article{border:1px solid #697177!important;border-radius:3px!important;background:#292d30!important;box-shadow:none!important;padding:12px!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2) article button{color:#f1f3f4!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2) article button strong:first-child{color:#fff!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2) article button span{color:#c0c5c8!important}
+.pfstrips-shell .pfstrips-atis-panel>div:nth-child(2) article p{border-color:#555c61!important;color:#aeb5b9!important}
+.pfstrips-shell .pfstrips-atis-panel>div:first-child button{border:1px solid #a4aaae!important;border-radius:3px!important;background:#292d30!important;color:#fff!important}
+.pfstrips-shell .pfstrips-atis-panel>div:first-child button:hover{background:#383d41!important}
+.pfstrips-shell>section>div>section.panel>div:first-child{border-bottom:1px solid #6d7479!important;background:#50565b!important}
+.pfstrips-shell>section>div>section.panel input,.pfstrips-shell>section>div>section.panel select{border:1px solid #777e83!important;border-radius:3px!important;background:#292d30!important;color:#f4f4f4!important}
+.pfstrips-shell .pfstrips-context-menu{border:1px solid #858b90!important;border-radius:3px!important;background:#363b3f!important;box-shadow:0 14px 34px rgba(0,0,0,.45)!important}
+.pfstrips-shell .pfstrips-context-menu>div{border-color:#60666b!important;color:#e0e4e6!important}
+.pfstrips-shell .pfstrips-context-menu button{color:#f4f4f4!important}
+.pfstrips-shell .pfstrips-context-menu button:hover{background:#50565b!important}
+.pfstrips-shell .pfstrips-connect-dialog{border:1px solid #858b90!important;border-radius:3px!important;background:#42474b!important;color:#f4f4f4!important;box-shadow:0 18px 60px rgba(0,0,0,.55)!important}
+.pfstrips-shell .pfstrips-connect-dialog>header{border-bottom:1px solid #858b90!important;background:#696f74!important}
+.pfstrips-shell .pfstrips-connect-dialog>header p{color:#e2e5e7!important}
+.pfstrips-shell .pfstrips-connect-dialog>header h2{color:#fff!important}
+.pfstrips-shell .pfstrips-connect-dialog fieldset{border:1px solid #777e83!important;border-radius:3px!important;background:#383d41!important}
+.pfstrips-shell .pfstrips-connect-dialog legend,.pfstrips-shell .pfstrips-connect-dialog label,.pfstrips-shell .pfstrips-connect-dialog label span{color:#d1d5d8!important}
+.pfstrips-shell .pfstrips-connect-dialog input,.pfstrips-shell .pfstrips-connect-dialog select{border:1px solid #737a7f!important;border-radius:3px!important;background:#292d30!important;color:#fff!important}
+.pfstrips-shell .pfstrips-connect-dialog input:focus,.pfstrips-shell .pfstrips-connect-dialog select:focus{border-color:#c0c5c8!important}
+.pfstrips-shell .pfstrips-connect-dialog footer{border-top:1px solid #777e83!important;background:#383d41!important}
+.pfstrips-shell .pfstrips-connect-dialog footer button{min-height:34px;border:1px solid #858b90!important;border-radius:3px!important;background:#292d30!important;color:#f4f4f4!important}
+.pfstrips-shell .pfstrips-connect-dialog footer button:hover{background:#50565b!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"]{border-color:#858b90!important;background:#42474b!important;color:#f4f4f4!important;box-shadow:0 16px 44px rgba(0,0,0,.5)!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"]>div:first-child{border-color:#858b90!important;background:#696f74!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"]>div:last-child{border-color:#777e83!important;background:#383d41!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"] input,.pfstrips-shell [data-pf24-atis-dialog="true"] select,.pfstrips-shell [data-pf24-atis-dialog="true"] textarea{border-color:#737a7f!important;border-radius:3px!important;background:#292d30!important;color:#fff!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"] button{border-radius:3px!important}
+.pfstrips-shell [data-pf24-atis-dialog="true"] button:hover{filter:brightness(1.18)}
+/* Individual Traffic Manager strips are intentionally untouched. */
