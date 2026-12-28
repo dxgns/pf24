@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-const DEFAULT_SERVER_ID = "2ykygVZiX5";
+const DEFAULT_SERVER_ID = "CZHCEKPK";
 const PROJECT_FLIGHT_WS_PREFIX = "wss://v3api.project-flight.com/v3/traffic/server/ws/";
 const FRAME_STALE_MS = 30000;
 const DECODED_TRAFFIC_STALE_MS = 90000;
