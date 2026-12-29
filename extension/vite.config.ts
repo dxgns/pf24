@@ -1,6 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
@@ -9,8 +12,8 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        popup: resolve(__dirname, "index.html"),
-        content: resolve(__dirname, "src/content/index.tsx"),
+        popup: resolve(root, "index.html"),
+        content: resolve(root, "src/content/index.tsx"),
       },
       output: {
         entryFileNames: (chunk) => chunk.name === "content" ? "content.js" : "assets/[name]-[hash].js",
