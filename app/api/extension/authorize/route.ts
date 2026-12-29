@@ -5,6 +5,7 @@ import { createOverlayGrant, overlayGrantCookieName, overlayGrantTtlSeconds } fr
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ ok: false, error: "INVALID_ORIGIN" }, { status: 403 });
   const session = await auth().catch(() => null);
   if (!session) return NextResponse.json({ ok: false, error: "AUTH_REQUIRED" }, { status: 401 });
   if (!session.user?.permissions?.canAccessATC || !session.user.discordId) {
