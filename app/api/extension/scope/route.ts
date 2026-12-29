@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { overlayGrantCookieName, verifyOverlayGrant } from "@/lib/extensionAuthorization";
 import { supabase } from "@/lib/supabase";
 import type { ScopeFlightPlan } from "@/lib/scope/types";
 
@@ -13,7 +14,7 @@ function jsonError(status: number, error: string) {
   });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   let session;
   try {
     session = await auth();
@@ -24,6 +25,7 @@ export async function GET() {
 
   if (!session) return jsonError(401, "AUTH_REQUIRED");
   if (!session.user?.permissions?.canAccessATC) return jsonError(403, "ATC_ACCESS_REQUIRED");
+  if (!(await verifyOverlayGrant(request.cookies.get(overlayGrantCookieName)?.value, session.user.discordId))) return jsonError(403, "OVERLAY_AUTHORIZATION_REQUIRED");
 
   try {
     const [
