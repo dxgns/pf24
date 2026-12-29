@@ -1,133 +1,21 @@
 import styles from "./overlay.css?inline";
-
-type ModuleKey = "traffic" | "atis" | "flightplans" | "controllers" | "alerts";
-type ModuleState = Record<ModuleKey, boolean>;
-const OVERLAY_VERSION = "0.1.4";
-const defaults: ModuleState = { traffic: true, atis: true, flightplans: true, controllers: true, alerts: true };
-const labels: Record<ModuleKey, string> = {
-  traffic: "Live traffic",
-  atis: "ATIS broadcasts",
-  flightplans: "Flight plans",
-  controllers: "Online controllers",
-  alerts: "Notifications",
-};
-
-let visible = true;
-let host: HTMLDivElement | null = null;
-let panel: HTMLElement | null = null;
-let modules: ModuleState = { ...defaults };
-let position = { x: 24, y: 24 };
-
-function saveState() {
-  void chrome.storage.local.set({ pf24OverlayModules: modules, pf24OverlayPosition: position });
-}
-
-function applyVisibility() {
-  if (host) host.style.display = visible ? "block" : "none";
-}
-
-chrome.runtime.onMessage.addListener((message: { type?: string }) => {
-  if (message.type === "PF24_OVERLAY_TOGGLE") visible = !visible;
-  else if (message.type === "PF24_OVERLAY_SHOW") visible = true;
-  else return;
-  applyVisibility();
-});
-
-function renderModules() {
-  if (!panel) return;
-  const grid = panel.querySelector<HTMLElement>(".module-grid");
-  if (!grid) return;
-  grid.innerHTML = (Object.keys(labels) as ModuleKey[]).map((key) => {
-    const enabled = modules[key];
-    return `<button type="button" class="module ${enabled ? "enabled" : ""}" data-module="${key}">
-      <span class="module-dot"></span><span>${labels[key]}</span>
-      <span class="module-state">${enabled ? "ON" : "OFF"}</span>
-    </button>`;
-  }).join("");
-}
-
-function mount() {
-  if (document.getElementById("pf24-overlay-host")) return;
-  host = document.createElement("div");
-  host.id = "pf24-overlay-host";
-  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;";
-  document.documentElement.appendChild(host);
-
-  const shadow = host.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
-  style.textContent = styles;
-  shadow.appendChild(style);
-
-  const root = document.createElement("div");
-  root.id = "pf24-overlay-root";
-  shadow.appendChild(root);
-  const logoUrl = chrome.runtime.getURL("icon-128.png");
-  root.innerHTML = `<section class="shell">
-    <header class="topbar">
-      <div class="identity"><img class="pf24-logo" src="${logoUrl}" alt="PF24"><span>PF24 <b>OVERLAY</b></span></div>
-      <div class="top-actions"><span class="status-dot" title="Overlay activo"></span><button type="button" aria-label="Ocultar overlay">−</button></div>
-    </header>
-    <div class="body">
-      <div class="intro"><div><span class="kicker">FLIGHT OPERATIONS</span><h1>Workspace</h1></div><span class="preview">PREVIEW</span></div>
-      <div class="module-grid"></div>
-      <div class="notice"><strong>Conexión PF24 pendiente</strong><span>La interfaz base está activa. La sincronización de tráfico, ATIS y cuenta PF24 se conectará en la siguiente fase.</span></div>
-      <footer><span>PF24 SYSTEMS</span><span>${OVERLAY_VERSION} · DRAG TO MOVE</span></footer>
-    </div>
-  </section>`;
-  panel = root.querySelector(".shell");
-  renderModules();
-
-  const shell = panel!;
-  shell.style.left = `${position.x}px`;
-  shell.style.top = `${position.y}px`;
-
-  root.addEventListener("click", (event) => {
-    const target = event.target as HTMLElement;
-    if (target.closest(".top-actions button")) {
-      visible = false;
-      applyVisibility();
-      return;
-    }
-    const moduleButton = target.closest<HTMLButtonElement>("[data-module]");
-    const key = moduleButton?.dataset.module as ModuleKey | undefined;
-    if (key && key in modules) {
-      modules[key] = !modules[key];
-      renderModules();
-      saveState();
-    }
-  });
-
-  let drag: { x: number; y: number; originX: number; originY: number } | null = null;
-  const header = root.querySelector<HTMLElement>(".topbar")!;
-  header.addEventListener("pointerdown", (event) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    drag = { x: event.clientX, y: event.clientY, originX: position.x, originY: position.y };
-    header.setPointerCapture(event.pointerId);
-  });
-  header.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    position = {
-      x: Math.max(0, drag.originX + event.clientX - drag.x),
-      y: Math.max(0, drag.originY + event.clientY - drag.y),
-    };
-    shell.style.left = `${position.x}px`;
-    shell.style.top = `${position.y}px`;
-  });
-  header.addEventListener("pointerup", () => {
-    if (!drag) return;
-    drag = null;
-    saveState();
-  });
-  header.addEventListener("pointercancel", () => { drag = null; });
-
-  void chrome.storage.local.get(["pf24OverlayModules", "pf24OverlayPosition"]).then((stored) => {
-    if (stored.pf24OverlayModules) modules = { ...defaults, ...stored.pf24OverlayModules };
-    if (stored.pf24OverlayPosition) position = stored.pf24OverlayPosition as { x: number; y: number };
-    renderModules();
-    shell.style.left = `${position.x}px`;
-    shell.style.top = `${position.y}px`;
-  });
-  applyVisibility();
-}
-
-mount();
+type K="sector"|"taxi"|"inbound"|"holds"|"timer"|"runway"|"atis"|"configuration"|"settings"|"frequencies"|"metars"|"aircraft";
+const defs:{key:K;title:string;x:number;y:number;w:number;html:string}[]=[
+["sector","SECTOR LIST",20,70,560,'<table><tr><th>CALLSIGN</th><th>ATYP</th><th>FR</th><th>DEP</th><th>ARR</th><th>PLN</th><th>RWY</th><th>ASSR</th><th>STS</th></tr><tr><td colspan="9" class="empty">NO AIRCRAFT DATA</td></tr></table>'],
+["taxi","COMBINED TAXI LIST",600,70,310,'<table><tr><th>CALLSIGN</th><th>STAND</th><th>RWY</th><th>STATUS</th></tr><tr><td colspan="4" class="empty">NO TAXI DATA</td></tr></table>'],
+["inbound","INBOUND LIST",20,300,360,'<table><tr><th>CALLSIGN</th><th>FROM</th><th>ETA</th><th>RWY</th></tr><tr><td colspan="4" class="empty">NO INBOUND AIRCRAFT</td></tr></table>'],
+["holds","HOLD LIST",390,300,280,'<table><tr><th>CALLSIGN</th><th>FIX</th><th>ALT</th><th>EFC</th></tr><tr><td colspan="4" class="empty">NO ACTIVE HOLDS</td></tr></table>'],
+["timer","TIMER",680,300,190,'<div class="timer">00:00:00</div>'],
+["runway","RUNWAY SELECTOR",930,70,290,'<label>AIRPORT<input value="MDST"></label><label>ACTIVE RUNWAY<input placeholder="e.g. 09"></label><label>DEP / ARR<input></label>'],
+["atis","ATIS",930,270,290,'<label>AIRPORT<input value="MDST"></label><label>ATIS LETTER<input></label><label>RUNWAY DEP / ARR<input></label><label>TRANS ALT / LVL<input></label><label>REMARKS<textarea></textarea></label><p class="empty">NO ACTIVE ATIS BROADCASTS</p>'],
+["configuration","SCOPE CONFIGURATION",1240,70,250,'<p>☑ Show Sector List</p><p>☑ Show Combined Taxi List</p><p>☐ Show Frequencies List</p>'],
+["settings","GENERAL / PERSONALIZATION",1240,250,250,'<p>☑ Show callsign labels</p><p>☐ Compact layout</p><p>☑ Sound notifications</p>'],
+["frequencies","FREQUENCIES",930,510,250,'<table><tr><th>POSITION</th><th>FREQUENCY</th></tr><tr><td colspan="2" class="empty">NO FREQUENCY DATA</td></tr></table>'],
+["metars","METARS",1200,510,250,'<label>ICAO<input value="MDST"></label><p class="empty">METAR DATA NOT CONNECTED</p>'],
+["aircraft","AIRCRAFT MENU",600,470,210,'<p>ASSUME</p><p>TRANSFER</p><p>ACCEPT</p><p>FLIGHT PLAN</p><p>HOLD</p><p>CONTACT ME</p>']
+].map(([key,title,x,y,w,html])=>({key,title,x,y,w,html})) as any;
+const defaults=Object.fromEntries(defs.map(d=>[d.key,false])) as Record<K,boolean>;
+let host:HTMLDivElement|null=null,state={...defaults},positions:Record<string,{x:number;y:number}>={},shown=true;
+function save(){void chrome.storage.local.set({pf24OverlayWindows:state,pf24OverlayWindowPositions:positions});}
+function render(){const root=host?.shadowRoot?.querySelector(".windows");if(!root)return;root.innerHTML="";for(const d of defs){if(!state[d.key])continue;const p=positions[d.key]||{x:d.x,y:d.y},el=document.createElement("section");el.className="window";el.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+d.w+"px";el.innerHTML='<header>'+d.title+'<button aria-label="Close">×</button></header><main>'+d.html+'</main>';const h=el.querySelector("header")!;let drag:any=null;h.addEventListener("pointerdown",e=>{if((e.target as HTMLElement).closest("button"))return;drag={x:e.clientX,y:e.clientY,ox:p.x,oy:p.y};h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const q={x:Math.max(0,drag.ox+e.clientX-drag.x),y:Math.max(0,drag.oy+e.clientY-drag.y)};el.style.left=q.x+"px";el.style.top=q.y+"px";positions[d.key]=q});h.addEventListener("pointerup",()=>{drag=null;save()});h.addEventListener("pointercancel",()=>drag=null);el.querySelector("button")!.addEventListener("click",()=>{state[d.key]=false;save();render()});root.appendChild(el)}const bar=document.createElement("aside");bar.className="mini";bar.innerHTML='<img src="'+chrome.runtime.getURL("icon-128.png")+'"> PF24 OVERLAY <button>−</button>';bar.querySelector("button")!.addEventListener("click",()=>{shown=false;host!.style.display="none"});root.appendChild(bar)}
+function mount(){if(document.getElementById("pf24-overlay-host"))return;host=document.createElement("div");host.id="pf24-overlay-host";host.style.cssText="position:fixed;inset:0;z-index:2147483647;pointer-events:none";document.documentElement.appendChild(host);const s=host.attachShadow({mode:"open"}),st=document.createElement("style");st.textContent=styles;s.appendChild(st);const r=document.createElement("div");r.className="windows";s.appendChild(r);void chrome.storage.local.get(["pf24OverlayWindows","pf24OverlayWindowPositions"]).then(v=>{state={...defaults,...(v.pf24OverlayWindows||{})};positions=v.pf24OverlayWindowPositions||{};render()});chrome.storage.onChanged.addListener((c,a)=>{if(a!=="local")return;if(c.pf24OverlayWindows)state={...defaults,...(c.pf24OverlayWindows.newValue||{})};if(c.pf24OverlayWindowPositions)positions=c.pf24OverlayWindowPositions.newValue||{};render()});chrome.runtime.onMessage.addListener(m=>{if(m.type==="PF24_OVERLAY_TOGGLE")shown=!shown;else if(m.type==="PF24_OVERLAY_SHOW")shown=true;else return;host!.style.display=shown?"block":"none"})}mount();
