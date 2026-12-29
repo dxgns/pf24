@@ -12,6 +12,9 @@ on:
       - "app/api/extension/**"
       - ".github/workflows/pf24-overlay.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,9 +30,17 @@ jobs:
       - run: npm run build
       - run: npm install --no-save sharp
       - run: node scripts/generate-icons.mjs
-      - run: mkdir -p ../PF24-Overlay-0.1.7 && cp -R dist/. ../PF24-Overlay-0.1.7/
+      - run: mkdir -p ../PF24-Overlay-0.1.7 && cp -R dist/. ../PF24-Overlay-0.1.7/ && cd .. && zip -qr PF24-Overlay-0.1.7.zip PF24-Overlay-0.1.7
       - uses: actions/upload-artifact@v4
         with:
           name: PF24-Overlay-0.1.7
           path: PF24-Overlay-0.1.7/**
           if-no-files-found: error
+
+      - name: Publish extension release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.7
+          name: PF24 Overlay 0.1.7
+          files: PF24-Overlay-0.1.7.zip
+          fail_on_unmatched_files: true
