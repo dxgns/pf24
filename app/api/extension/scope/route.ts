@@ -13,11 +13,6 @@ function jsonError(status: number, error: string) {
   });
 }
 
-/**
- * Authenticated, read-only bootstrap endpoint for PF24 Overlay.
- * It deliberately reuses the exact Discord session and ATC permission gate
- * used by /scope. No service-role credentials or privileged tokens leave PF24.
- */
 export async function GET() {
   let session;
   try {
@@ -31,16 +26,14 @@ export async function GET() {
   if (!session.user?.permissions?.canAccessATC) return jsonError(403, "ATC_ACCESS_REQUIRED");
 
   try {
-    const [{ data: plans, error: plansError }, { data: sessions, error: sessionsError }, { data: atis, error: atisError }] = await Promise.all([
-      supabase
-        .from("flight_plans")
-        .select("*")
-        .neq("status", "FINISHED")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("atc_sessions")
-        .select("*")
-        .eq("is_active", true),
+    const [
+      { data: plans, error: plansError },
+      { data: sessions, error: sessionsError },
+      { data: atis, error: atisError },
+    ] = await Promise.all([
+      supabase.from("flight_plans").select("*").neq("status", "FINISHED").order("created_at", { ascending: false }),
+      supabase.from("atc_sessions").select("*").eq("is_active", true),
+      supabase.from("atis_messages").select("*").order("created_at", { ascending: false }),
     ]);
 
     if (plansError) {
@@ -51,8 +44,12 @@ export async function GET() {
       console.error("PF24 Overlay ATC bootstrap error:", sessionsError);
       return jsonError(503, "ATC_SESSIONS_UNAVAILABLE");
     }
+    if (atisError) {
+      console.error("PF24 Overlay ATIS bootstrap error:", atisError);
+      return jsonError(503, "ATIS_UNAVAILABLE");
+    }
 
-    if (atisError) {\n      console.error("PF24 Overlay ATIS bootstrap error:", atisError);\n      return jsonError(503, "ATIS_UNAVAILABLE");\n    }\n\n    return NextResponse.json({
+    return NextResponse.json({
       ok: true,
       user: {
         name: session.user.name ?? "ATC",
@@ -61,7 +58,8 @@ export async function GET() {
         permissions: { canAccessATC: true },
       },
       flightPlans: (plans ?? []) as ScopeFlightPlan[],
-      atcSessions: sessions ?? [],\n      atisMessages: atis ?? [],
+      atcSessions: sessions ?? [],
+      atisMessages: atis ?? [],
       serverId: (process.env.PROJECT_FLIGHT_SERVER_ID ?? "2ykygVZiX5").trim(),
       generatedAt: new Date().toISOString(),
     }, {
