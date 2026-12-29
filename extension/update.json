@@ -1,4 +1,4 @@
 {
   "version": "0.1.5",
-  "downloadPage": "https://github.com/dxgns/pf24/actions/workflows/pf24-overlay.yml"
+  "download": "latest-artifact"
 }
