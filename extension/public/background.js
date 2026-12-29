@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       } catch {
         try {
           await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["pf24-bridge.js"] });
-          const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload, planId: message.planId });
+          const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload, planId: message.planId, airport: message.airport, runway: message.runway, field: message.field });
           if (result) { sendResponse(result); return; }
         } catch {}
       }
