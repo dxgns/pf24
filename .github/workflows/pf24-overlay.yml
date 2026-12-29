@@ -33,18 +33,18 @@ jobs:
       - run: npm run build
       - run: npm install --no-save sharp
       - run: node scripts/generate-icons.mjs
-      - run: mkdir -p ../PF24-Overlay-0.1.7 && cp -R dist/. ../PF24-Overlay-0.1.7/ && cd .. && zip -qr PF24-Overlay-0.1.7.zip PF24-Overlay-0.1.7
+      - run: mkdir -p ../PF24-Overlay-0.1.8 && cp -R dist/. ../PF24-Overlay-0.1.8/ && cd .. && zip -qr PF24-Overlay-0.1.8.zip PF24-Overlay-0.1.8
       - uses: actions/upload-artifact@v4
         with:
-          name: PF24-Overlay-0.1.7
-          path: PF24-Overlay-0.1.7/**
+          name: PF24-Overlay-0.1.8
+          path: PF24-Overlay-0.1.8/**
           if-no-files-found: error
 
       - name: Publish extension release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.7
-          name: PF24 Overlay 0.1.7
-          files: PF24-Overlay-0.1.7.zip
+          tag_name: v0.1.8
+          name: PF24 Overlay 0.1.8
+          files: PF24-Overlay-0.1.8.zip
           overwrite_files: true
           fail_on_unmatched_files: true
