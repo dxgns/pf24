@@ -70,7 +70,7 @@ function mount() {
       <div class="intro"><div><span class="kicker">FLIGHT OPERATIONS</span><h1>Workspace</h1></div><span class="preview">PREVIEW</span></div>
       <div class="module-grid"></div>
       <div class="notice"><strong>Conexión PF24 pendiente</strong><span>La interfaz base está activa. La sincronización de tráfico, ATIS y cuenta PF24 se conectará en la siguiente fase.</span></div>
-      <footer><span>PF24 SYSTEMS</span><span>0.1.0 · DRAG TO MOVE</span></footer>
+      <footer><span>PF24 SYSTEMS</span><span>0.1.1 · DRAG TO MOVE</span></footer>
     </div>
   </section>`;
   panel = root.querySelector(".shell");

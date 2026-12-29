@@ -22,3 +22,9 @@ La extensión se activa manualmente desde el botón de la barra del navegador. E
 ## Estado
 
 La base de Manifest V3, el popup y el overlay movible están implementados. La autenticación PF24 y las fuentes de datos de tráfico, ATIS, planes de vuelo y controladores requieren una fase de integración con las APIs existentes y pruebas de sesión/CORS. No se solicitan ni almacenan contraseñas.
+
+## Actualizaciones
+
+El popup consulta `extension/update.json` al abrirse. Si detecta una versión superior, muestra un acceso a las compilaciones de GitHub Actions. Descarga el artefacto **PF24-Overlay**, reemplaza el contenido de la carpeta instalada y pulsa **Recargar** en `chrome://extensions`. Chrome no permite que una extensión cargada manualmente sustituya sus propios archivos.
+
+Para publicar una versión nueva, incrementa la versión en `public/manifest.json`, `src/popup/main.tsx` y `update.json`; el workflow genera el artefacto con el nombre estable **PF24-Overlay**.
