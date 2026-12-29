@@ -10,7 +10,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     for (const tab of tabs) {
       if (!tab.id) continue;
       try {
-        const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: "PF24_OVERLAY_OPERATION", payload: message.payload });
+        const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload });
         if (result) { sendResponse(result); return; }
       } catch {
         try {
