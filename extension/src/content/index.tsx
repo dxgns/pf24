@@ -2,6 +2,7 @@ import styles from "./overlay.css?inline";
 
 type ModuleKey = "traffic" | "atis" | "flightplans" | "controllers" | "alerts";
 type ModuleState = Record<ModuleKey, boolean>;
+const OVERLAY_VERSION = "0.1.3";
 const defaults: ModuleState = { traffic: true, atis: true, flightplans: true, controllers: true, alerts: true };
 const labels: Record<ModuleKey, string> = {
   traffic: "Live traffic",
@@ -60,7 +61,7 @@ function mount() {
   const root = document.createElement("div");
   root.id = "pf24-overlay-root";
   shadow.appendChild(root);
-  const logoUrl = chrome.runtime.getURL("logo.png");
+  const logoUrl = chrome.runtime.getURL("icon-128.png");
   root.innerHTML = `<section class="shell">
     <header class="topbar">
       <div class="identity"><img class="pf24-logo" src="${logoUrl}" alt="PF24"><span>PF24 <b>OVERLAY</b></span></div>
@@ -70,7 +71,7 @@ function mount() {
       <div class="intro"><div><span class="kicker">FLIGHT OPERATIONS</span><h1>Workspace</h1></div><span class="preview">PREVIEW</span></div>
       <div class="module-grid"></div>
       <div class="notice"><strong>Conexión PF24 pendiente</strong><span>La interfaz base está activa. La sincronización de tráfico, ATIS y cuenta PF24 se conectará en la siguiente fase.</span></div>
-      <footer><span>PF24 SYSTEMS</span><span>0.1.1 · DRAG TO MOVE</span></footer>
+      <footer><span>PF24 SYSTEMS</span><span>${OVERLAY_VERSION} · DRAG TO MOVE</span></footer>
     </div>
   </section>`;
   panel = root.querySelector(".shell");
