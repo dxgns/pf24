@@ -31,7 +31,7 @@ export async function GET() {
   if (!session.user?.permissions?.canAccessATC) return jsonError(403, "ATC_ACCESS_REQUIRED");
 
   try {
-    const [{ data: plans, error: plansError }, { data: sessions, error: sessionsError }] = await Promise.all([
+    const [{ data: plans, error: plansError }, { data: sessions, error: sessionsError }, { data: atis, error: atisError }] = await Promise.all([
       supabase
         .from("flight_plans")
         .select("*")
@@ -61,7 +61,7 @@ export async function GET() {
         permissions: { canAccessATC: true },
       },
       flightPlans: (plans ?? []) as ScopeFlightPlan[],
-      atcSessions: sessions ?? [],
+      atcSessions: sessions ?? [],\n      atisMessages: atis ?? [],
       serverId: (process.env.PROJECT_FLIGHT_SERVER_ID ?? "2ykygVZiX5").trim(),
       generatedAt: new Date().toISOString(),
     }, {
