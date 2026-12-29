@@ -32,7 +32,7 @@ function Popup() {
   return (
     <main className="popup">
       <header className="brand">
-        <div className="brand-mark">PF</div>
+        <img className="brand-logo" src="logo.png" alt="PF24" />
         <div><strong>PF24 Overlay</strong><span>Flight tools, anywhere.</span></div>
       </header>
       <div className="rule" />

@@ -60,9 +60,10 @@ function mount() {
   const root = document.createElement("div");
   root.id = "pf24-overlay-root";
   shadow.appendChild(root);
+  const logoUrl = chrome.runtime.getURL("logo.png");
   root.innerHTML = `<section class="shell">
     <header class="topbar">
-      <div class="identity"><span class="mark">PF</span><span>PF24 <b>OVERLAY</b></span></div>
+      <div class="identity"><img class="pf24-logo" src="${logoUrl}" alt="PF24"><span>PF24 <b>OVERLAY</b></span></div>
       <div class="top-actions"><span class="status-dot" title="Overlay activo"></span><button type="button" aria-label="Ocultar overlay">−</button></div>
     </header>
     <div class="body">
