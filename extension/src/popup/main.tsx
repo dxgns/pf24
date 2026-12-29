@@ -2,7 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./popup.css";
 
-const CURRENT_VERSION = "0.1.1";
+const CURRENT_VERSION = "0.1.2";
 const UPDATE_INFO_URL = "https://raw.githubusercontent.com/dxgns/pf24/feature/pf24-overlay/extension/update.json";
 const DOWNLOAD_PAGE = "https://github.com/dxgns/pf24/actions/workflows/pf24-overlay.yml";
 
