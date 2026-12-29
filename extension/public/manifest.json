@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PF24 Overlay",
   "description": "Herramientas de PF24 disponibles como una capa flotante en el navegador.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "action": {
     "default_title": "PF24 Overlay",
     "default_popup": "index.html"
@@ -20,5 +20,11 @@
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icon-128.png"],
+      "matches": ["<all_urls>"]
+    }
   ]
 }
