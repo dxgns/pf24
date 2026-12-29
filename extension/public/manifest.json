@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "PF24 Overlay",
+  "description": "Herramientas de PF24 disponibles como una capa flotante en el navegador.",
+  "version": "0.1.8",
+  "action": {
+    "default_title": "PF24 Overlay",
+    "default_popup": "index.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://pf24.lat/*",
+    "https://www.pf24.lat/*",
+    "https://raw.githubusercontent.com/*",
+    "https://api.github.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pf24.lat/*",
+        "https://www.pf24.lat/*"
+      ],
+      "js": [
+        "pf24-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icon-128.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

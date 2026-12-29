@@ -129,6 +129,14 @@ export default function PF24Scope({ initialPlans }: Props) {
   useEffect(() => { if (settingsLoaded) localStorage.setItem(SCOPE_SETTINGS_STORAGE_KEY, JSON.stringify({ zoom: scopeZoom })); }, [scopeZoom, settingsLoaded]);
   useEffect(() => { if (settingsLoaded) localStorage.setItem(RUNWAY_STORAGE_KEY, JSON.stringify(runwayState)); }, [runwayState, settingsLoaded]);
   useEffect(() => {
+    const syncOverlayRunways = (event: Event) => {
+      const next = (event as CustomEvent<RunwayState>).detail;
+      if (next && typeof next === "object") setRunwayState({ ...DEFAULT_RUNWAY_STATE, ...next });
+    };
+    window.addEventListener("pf24-overlay-runway-state", syncOverlayRunways);
+    return () => window.removeEventListener("pf24-overlay-runway-state", syncOverlayRunways);
+  }, []);
+  useEffect(() => {
     if (!settingsLoaded) return;
     let cancelled = false;
     const stations = activeMetarKey ? activeMetarKey.split(",") : [];
