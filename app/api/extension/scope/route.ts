@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       flightPlans: (plans ?? []) as ScopeFlightPlan[],
       atcSessions: (sessions ?? []).map((entry) => ({ ...entry, frequency: ATC_FREQUENCIES[entry.position] ?? "---.---" })),
       atisMessages: atis ?? [],
-      serverId: (process.env.PROJECT_FLIGHT_SERVER_ID ?? "2ykygVZiX5").trim(),
+      serverId: (process.env.PROJECT_FLIGHT_SERVER_ID ?? "").trim(),
       generatedAt: new Date().toISOString(),
     }, {
       headers: {
