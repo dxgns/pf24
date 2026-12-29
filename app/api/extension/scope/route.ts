@@ -52,7 +52,7 @@ export async function GET() {
       return jsonError(503, "ATC_SESSIONS_UNAVAILABLE");
     }
 
-    return NextResponse.json({
+    if (atisError) {\n      console.error("PF24 Overlay ATIS bootstrap error:", atisError);\n      return jsonError(503, "ATIS_UNAVAILABLE");\n    }\n\n    return NextResponse.json({
       ok: true,
       user: {
         name: session.user.name ?? "ATC",
