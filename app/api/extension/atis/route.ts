@@ -29,6 +29,7 @@ function buildText(airport: string, letter: string, metar: string, config: Recor
   return `${airport} ATIS INFO ${letter}... ${metarCore(metar)}... AERONAVES ESPEREN APPR ${config.approach || "NO APPR"}... SALIDAS PISTA ${config.dep}... LLEGADAS PISTA ${config.arr}... TRANS ALT ${config.transAlt}FT TRANS LVL FL${transitionLevel}... XPDR MODO ALT EN TODAS LAS CALLES DE RODAJE Y PISTAS EN USO... NOTIFIQUE INFO ${letter} EN CONTACTO INICIAL${config.remarks ? " " + config.remarks : ""}`;
 }
 export async function POST(request: NextRequest) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ ok: false, error: "INVALID_ORIGIN" }, { status: 403 });
   const session = await auth().catch(() => null);
   if (!session) return reply(401, { ok: false, error: "AUTH_REQUIRED" });
   if (!session.user?.permissions?.canAccessATC || !session.user.name) return reply(403, { ok: false, error: "ATC_ACCESS_REQUIRED" });
