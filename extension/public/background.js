@@ -1,5 +1,5 @@
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== "PF24_OVERLAY_GET_DATA" && message?.type !== "PF24_OVERLAY_OPERATION" && message?.type !== "PF24_OVERLAY_ATIS" && message?.type !== "PF24_OVERLAY_HOLD") return;
+  if (message?.type !== "PF24_OVERLAY_GET_DATA" && message?.type !== "PF24_OVERLAY_OPERATION" && message?.type !== "PF24_OVERLAY_ATIS" && message?.type !== "PF24_OVERLAY_HOLD" && message?.type !== "PF24_OVERLAY_RUNWAY_SET") return;
   (async () => {
     const tabs = await chrome.tabs.query({ url: ["https://pf24.lat/*", "https://www.pf24.lat/*"] });
     if (!tabs.length) {
@@ -10,7 +10,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     for (const tab of tabs) {
       if (!tab.id) continue;
       try {
-        const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload, planId: message.planId });
+        const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload, planId: message.planId, airport: message.airport, runway: message.runway, field: message.field });
         if (result) { sendResponse(result); return; }
       } catch {
         try {
