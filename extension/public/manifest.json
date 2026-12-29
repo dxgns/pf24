@@ -19,7 +19,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://raw.githubusercontent.com/*"
+    "https://raw.githubusercontent.com/*",
+    "https://api.github.com/*"
   ],
   "web_accessible_resources": [
     {
