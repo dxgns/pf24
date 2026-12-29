@@ -33,3 +33,10 @@ Para publicar una versión nueva, incrementa la versión en `public/manifest.jso
 ## PF24 data bridge (0.1.7)
 
 The extension reads the authenticated, read-only Scope bootstrap through a PF24 tab that is already signed in. The PF24 content script makes a same-origin request to `/api/extension/scope`; no Discord credentials or session cookies are copied into extension storage. Open `pf24.lat` and sign in before requesting live Scope data. The radar viewport remains transparent so the underlying Project Flight tracker can be used.
+
+
+## PF24 account authorization
+
+The extension does not read or export Discord credentials. Select **Iniciar sesión con PF24** to open `https://pf24.lat/overlay/authorize`. PF24 requires its normal Discord login and an ATC-enabled account before granting access. The consent endpoint issues a signed, HttpOnly, Secure, SameSite=Lax browser grant bound to the authenticated Discord account. The grant expires after 90 days and can be revoked from the same PF24 page.
+
+The extension communicates with the authenticated PF24 tab through `pf24-bridge.js`; API requests are same-origin and require both the current PF24 session and the explicit overlay grant. Traffic assume/free/contact and ATIS publish/delete are handled by authenticated PF24 endpoints. No Discord access token or Supabase service-role key is stored in the extension.
