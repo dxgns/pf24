@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { overlayGrantCookieName, verifyOverlayGrant } from "@/lib/extensionAuthorization";
 import { supabase } from "@/lib/supabase";
+import { ATC_FREQUENCIES } from "@/lib/atcFrequencies";
 import type { ScopeFlightPlan } from "@/lib/scope/types";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
         permissions: { canAccessATC: true },
       },
       flightPlans: (plans ?? []) as ScopeFlightPlan[],
-      atcSessions: sessions ?? [],
+      atcSessions: (sessions ?? []).map((entry) => ({ ...entry, frequency: ATC_FREQUENCIES[entry.position] ?? "---.---" })),
       atisMessages: atis ?? [],
       serverId: (process.env.PROJECT_FLIGHT_SERVER_ID ?? "2ykygVZiX5").trim(),
       generatedAt: new Date().toISOString(),
