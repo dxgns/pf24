@@ -16,7 +16,7 @@ function Overlay() {
   React.useEffect(() => {
     chrome.storage.local.get(["pf24OverlayModules", "pf24OverlayPosition"]).then((stored) => {
       if (stored.pf24OverlayModules) setModules({ ...defaults, ...stored.pf24OverlayModules });
-      if (stored.pf24OverlayPosition) setPosition(stored.pf24OverlayPosition);
+      if (stored.pf24OverlayPosition) setPosition(stored.pf24OverlayPosition as { x: number; y: number });
     });
   }, []);
 
