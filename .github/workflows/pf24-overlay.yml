@@ -5,6 +5,9 @@ on:
     paths:
       - "extension/**"
       - "app/api/extension/**"
+      - "app/overlay/**"
+      - "components/extension/**"
+      - "lib/extensionAuthorization.ts"
       - ".github/workflows/pf24-overlay.yml"
   pull_request:
     paths:
