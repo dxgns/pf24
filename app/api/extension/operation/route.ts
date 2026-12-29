@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const { data: activeSession, error: sessionError } = await supabase
     .from("atc_sessions").select("id,controller_name,position").eq("position", position).eq("is_active", true).maybeSingle();
   if (sessionError) return reply(503, { ok: false, error: "ATC_SESSION_UNAVAILABLE" });
-  if (!activeSession) return reply(403, { ok: false, error: "ACTIVE_ATC_SESSION_REQUIRED" });
+  if (!activeSession || !session.user?.name || activeSession.controller_name !== session.user.name) return reply(403, { ok: false, error: "OWN_ACTIVE_ATC_SESSION_REQUIRED" });
 
   const { data: plan, error: planError } = await supabase
     .from("flight_plans").select("id,callsign,created_by,assumed_by").eq("id", planId).maybeSingle();
