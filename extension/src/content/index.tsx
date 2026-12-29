@@ -2,7 +2,7 @@ import styles from "./overlay.css?inline";
 
 type ModuleKey = "traffic" | "atis" | "flightplans" | "controllers" | "alerts";
 type ModuleState = Record<ModuleKey, boolean>;
-const OVERLAY_VERSION = "0.1.3";
+const OVERLAY_VERSION = "0.1.4";
 const defaults: ModuleState = { traffic: true, atis: true, flightplans: true, controllers: true, alerts: true };
 const labels: Record<ModuleKey, string> = {
   traffic: "Live traffic",
