@@ -3,11 +3,22 @@ import { createRoot } from "react-dom/client";
 import styles from "./overlay.css?inline";
 
 type ModuleKey = "traffic" | "atis" | "flightplans" | "controllers" | "alerts";
+
+// Register the runtime listener synchronously, before React mounts. This avoids
+// the popup racing the component useEffect immediately after script injection.
+let overlayVisible = true;
+let applyVisibility: ((visible: boolean) => void) | null = null;
+chrome.runtime.onMessage.addListener((message: { type?: string }) => {
+  if (message.type === "PF24_OVERLAY_TOGGLE") overlayVisible = !overlayVisible;
+  else if (message.type === "PF24_OVERLAY_SHOW") overlayVisible = true;
+  else return;
+  applyVisibility?.(overlayVisible);
+});
 type ModuleState = Record<ModuleKey, boolean>;
 const defaults: ModuleState = { traffic: true, atis: true, flightplans: true, controllers: true, alerts: true };
 
 function Overlay() {
-  const [visible, setVisible] = React.useState(true);
+  const [visible, setVisible] = React.useState(overlayVisible);
   const [modules, setModules] = React.useState<ModuleState>(defaults);
   const [position, setPosition] = React.useState({ x: 24, y: 24 });
   const [dragging, setDragging] = React.useState(false);
@@ -39,12 +50,9 @@ function Overlay() {
   }, [dragging]);
 
   React.useEffect(() => {
-    const listener = (message: { type?: string }) => {
-      if (message.type === "PF24_OVERLAY_TOGGLE") setVisible((value) => !value);
-      if (message.type === "PF24_OVERLAY_SHOW") setVisible(true);
-    };
-    chrome.runtime.onMessage.addListener(listener);
-    return () => chrome.runtime.onMessage.removeListener(listener);
+    applyVisibility = setVisible;
+    setVisible(overlayVisible);
+    return () => { applyVisibility = null; };
   }, []);
 
   if (!visible) return null;
