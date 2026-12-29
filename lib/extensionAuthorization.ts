@@ -12,7 +12,7 @@ function decode(value: string) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 async function signingKey() {
-  const secret = process.env.AUTH_SECRET;
+  const secret = process.env.AUTH_SECRET?.trim() || process.env.NEXTAUTH_SECRET?.trim();
   if (!secret) throw new Error("AUTH_SECRET is not configured");
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
