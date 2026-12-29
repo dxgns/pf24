@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function OverlayAuthorizationPanel({ initialAuthorized }: { initialAuthorized: boolean }) {
+export default function OverlayAuthorizationPanel({ initialAuthorized, canGrant }: { initialAuthorized: boolean; canGrant: boolean }) {
   const [authorized, setAuthorized] = useState(initialAuthorized);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +42,7 @@ export default function OverlayAuthorizationPanel({ initialAuthorized }: { initi
     <div className="mt-5 flex flex-wrap gap-3">
       {authorized
         ? <button type="button" disabled={busy} onClick={() => void update("revoke")} className="rounded-md border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800 disabled:opacity-50">{busy ? "Procesando…" : "Revocar autorización"}</button>
-        : <button type="button" disabled={busy} onClick={() => void update("grant")} className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold hover:bg-teal-600 disabled:opacity-50">{busy ? "Autorizando…" : "Autorizar PF24 Overlay"}</button>}
+        : canGrant ? <button type="button" disabled={busy} onClick={() => void update("grant")} className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold hover:bg-teal-600 disabled:opacity-50">{busy ? "Autorizando…" : "Autorizar PF24 Overlay"}</button> : <p className="text-sm text-amber-300">Tu cuenta no tiene permisos ATC para autorizar la extensión.</p>}
       <a href="/scope" className="rounded-md border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">Volver a PF24</a>
     </div>
   </section>;
