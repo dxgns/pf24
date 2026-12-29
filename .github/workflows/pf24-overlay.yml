@@ -25,11 +25,11 @@ jobs:
       - run: npm run build
       - run: npm install --no-save sharp
       - run: node scripts/generate-icons.mjs
-      - run: mkdir -p ../PF24-Overlay-0.1.5 && cp -R dist/. ../PF24-Overlay-0.1.5/
-      - run: echo "PF24 Overlay 0.1.5" > ../PF24-Overlay-0.1.5-README.txt
+      - run: mkdir -p ../PF24-Overlay-0.1.6 && cp -R dist/. ../PF24-Overlay-0.1.6/
+      - run: echo "PF24 Overlay 0.1.6" > ../PF24-Overlay-0.1.6-README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: PF24-Overlay-0.1.5
+          name: PF24-Overlay-0.1.6
           path: |
-            PF24-Overlay-0.1.5/**
-            PF24-Overlay-0.1.5-README.txt
+            PF24-Overlay-0.1.6/**
+            PF24-Overlay-0.1.6-README.txt
