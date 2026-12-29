@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "extension/**"
+      - "app/api/extension/**"
       - ".github/workflows/pf24-overlay.yml"
   pull_request:
     paths:
       - "extension/**"
+      - "app/api/extension/**"
       - ".github/workflows/pf24-overlay.yml"
 
 jobs:
