@@ -1,4 +1,14 @@
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "PF24_OVERLAY_OPEN_SCOPE") {
+    (async () => {
+      const tabs = await chrome.tabs.query({ url: ["https://pf24.lat/scope*", "https://www.pf24.lat/scope*"] });
+      const existing = tabs.find(tab => tab.id);
+      if (existing?.id) await chrome.tabs.update(existing.id, { active: true });
+      else await chrome.tabs.create({ url: "https://pf24.lat/scope", active: true });
+      sendResponse({ ok: true });
+    })().catch(() => sendResponse({ ok: false, error: "PF24_SCOPE_OPEN_FAILED" }));
+    return true;
+  }
   if (message?.type !== "PF24_OVERLAY_GET_DATA" && message?.type !== "PF24_OVERLAY_OPERATION" && message?.type !== "PF24_OVERLAY_ATIS" && message?.type !== "PF24_OVERLAY_HOLD" && message?.type !== "PF24_OVERLAY_RUNWAY_SET") return;
   (async () => {
     const tabs = await chrome.tabs.query({ url: ["https://pf24.lat/*", "https://www.pf24.lat/*"] });
