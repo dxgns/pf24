@@ -3,7 +3,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     const tabs = await chrome.tabs.query({ url: ["https://pf24.lat/*", "https://www.pf24.lat/*"] });
     if (!tabs.length) {
-      await chrome.tabs.create({ url: "https://pf24.lat/scope", active: true });
+      await chrome.tabs.create({ url: "https://pf24.lat/overlay/authorize", active: true });
       sendResponse({ ok: false, error: "PF24_TAB_NOT_READY" });
       return;
     }
@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       } catch {
         try {
           await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["pf24-bridge.js"] });
-          const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload });
+          const result = await chrome.tabs.sendMessage(tab.id, message.type === "PF24_OVERLAY_GET_DATA" ? { type: "PF24_OVERLAY_FETCH_SCOPE" } : { type: message.type, payload: message.payload, planId: message.planId });
           if (result) { sendResponse(result); return; }
         } catch {}
       }
