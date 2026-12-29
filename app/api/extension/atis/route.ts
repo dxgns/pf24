@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { overlayGrantCookieName, verifyOverlayGrant } from "@/lib/extensionAuthorization";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
   const session = await auth().catch(() => null);
   if (!session) return reply(401, { ok: false, error: "AUTH_REQUIRED" });
   if (!session.user?.permissions?.canAccessATC || !session.user.name) return reply(403, { ok: false, error: "ATC_ACCESS_REQUIRED" });
+  if (!(await verifyOverlayGrant(request.cookies.get(overlayGrantCookieName)?.value, session.user.discordId))) return reply(403, { ok: false, error: "OVERLAY_AUTHORIZATION_REQUIRED" });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return reply(400, { ok: false, error: "INVALID_JSON" }); }
   const airport = typeof body.airport === "string" ? body.airport.toUpperCase().trim() : "";
