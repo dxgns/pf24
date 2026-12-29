@@ -9,8 +9,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch(error => sendResponse({ ok: false, error: String(error?.message || "PF24_CONNECTION_FAILED") }));
     return true;
   }
-  if (message?.type === "PF24_OVERLAY_OPERATION") {
-    fetch("/api/extension/operation", {
+  if (message?.type === "PF24_OVERLAY_OPERATION" || message?.type === "PF24_OVERLAY_ATIS") {
+    fetch(message.type === "PF24_OVERLAY_ATIS" ? "/api/extension/atis" : "/api/extension/operation", {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(message.payload || {}),
