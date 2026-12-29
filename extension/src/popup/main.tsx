@@ -19,8 +19,11 @@ function Popup() {
         await chrome.tabs.sendMessage(tab.id, { type: "PF24_OVERLAY_SHOW" });
       }
       window.close();
-    } catch {
-      setMessage("Esta página no permite extensiones. Prueba en una página web normal.");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      setMessage(detail.includes("Cannot access") || detail.includes("extensions gallery")
+        ? "Chrome bloquea la inyección en esta página protegida. Prueba en una pestaña normal (por ejemplo, pf24.lat)."
+        : `No se pudo activar el overlay: ${detail}`);
     } finally {
       setBusy(false);
     }
