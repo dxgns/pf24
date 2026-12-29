@@ -28,3 +28,8 @@ La base de Manifest V3, el popup y el overlay movible están implementados. La a
 El popup consulta `extension/update.json` al abrirse. Si detecta una versión superior, muestra un acceso a las compilaciones de GitHub Actions. Descarga el artefacto **PF24-Overlay**, reemplaza el contenido de la carpeta instalada y pulsa **Recargar** en `chrome://extensions`. Chrome no permite que una extensión cargada manualmente sustituya sus propios archivos.
 
 Para publicar una versión nueva, incrementa la versión en `public/manifest.json`, `src/popup/main.tsx` y `update.json`; el workflow genera el artefacto con el nombre estable **PF24-Overlay**.
+
+
+## PF24 data bridge (0.1.7)
+
+The extension reads the authenticated, read-only Scope bootstrap through a PF24 tab that is already signed in. The PF24 content script makes a same-origin request to `/api/extension/scope`; no Discord credentials or session cookies are copied into extension storage. Open `pf24.lat` and sign in before requesting live Scope data. The radar viewport remains transparent so the underlying Project Flight tracker can be used.
